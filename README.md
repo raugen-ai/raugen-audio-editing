@@ -54,6 +54,8 @@ python3 -m venv .venv
 .venv/bin/python -m raugen_audio_editing
 ```
 
+On Linux and macOS, `make install` and `make run` do the same from the repository root.
+
 On Windows, use `.venv\Scripts\python.exe -m raugen_audio_editing`.
 
 ## License
