@@ -8,7 +8,7 @@ The online audio studio is [Audio Editing Studio](https://raugen.com/ai-studio/a
 
 ## Get the studio
 
-Run raugen-audio-editing from source, or build a desktop package with the [packaging guide](packaging/README.md). A packaged build includes Python and FFmpeg, so it opens and converts files without a separate install of those tools. Running from source opens the local studio in your browser. Files stay on this device.
+Start raugen-audio-editing from this repository, or build a desktop package with the [packaging guide](packaging/README.md). A packaged build includes Python and FFmpeg, so it opens and converts files without a separate install of those tools. The local studio opens in your browser. Files stay on this device.
 
 Speech-to-text and text-to-speech are on the online Audio Editing Studio.
 
@@ -46,7 +46,27 @@ ALAC is written as `.m4a`.
 - No separate Python or FFmpeg install for a packaged desktop build
 - A microphone, when recording
 
-## Run from source
+## Start the studio
+
+Install [Python 3.11 or later](https://www.python.org/downloads/), then clone the repository and start the studio. The first start creates a local environment, installs the package, and opens [http://127.0.0.1:8774/](http://127.0.0.1:8774/). Later starts reuse that environment.
+
+Windows: double-click `run.bat`, or:
+
+```powershell
+git clone https://github.com/raugen-ai/raugen-audio-editing.git
+cd raugen-audio-editing
+py -3 run.py
+```
+
+macOS: double-click `run.command`, or:
+
+```bash
+git clone https://github.com/raugen-ai/raugen-audio-editing.git
+cd raugen-audio-editing
+python3 run.py
+```
+
+Linux:
 
 ```bash
 git clone https://github.com/raugen-ai/raugen-audio-editing.git
@@ -54,17 +74,16 @@ cd raugen-audio-editing
 make run
 ```
 
-`make run` creates `.venv` if needed, installs the package, and opens the studio at [http://127.0.0.1:8774/](http://127.0.0.1:8774/). Use `make run ARGS=--no-browser` on a headless host, or `make run PORT=8874` for another port. `make test` runs the test suite. `make package` builds the desktop package for the current system.
+Use `--no-browser` on a headless host, or `--port 8874` for another port. `make test` runs the test suite. `make package` builds the desktop package for the current system.
 
-On Windows without Make:
+Without cloning the repository:
 
-```powershell
-git clone https://github.com/raugen-ai/raugen-audio-editing.git
-cd raugen-audio-editing
-py -3 -m venv .venv
-.venv\Scripts\pip install -e .
-.venv\Scripts\python.exe -m raugen_audio_editing
+```bash
+pip install git+https://github.com/raugen-ai/raugen-audio-editing.git
+python -m raugen_audio_editing
 ```
+
+On Windows, use `py -3 -m pip install git+https://github.com/raugen-ai/raugen-audio-editing.git` and `py -3 -m raugen_audio_editing`.
 
 ## Use from Python
 
