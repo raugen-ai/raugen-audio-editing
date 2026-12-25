@@ -34,4 +34,28 @@ trim_to_selection(project)
 export_audio(project, "trimmed.mp3", "mp3")
 ```
 
-`convert_file` accepts the same audio and video files as the studio and can write WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, or ALAC. Failures raise `StudioError`.
+`convert_file` accepts the same audio and video files as the studio. Failures raise `StudioError`.
+
+## API
+
+| Name | What it does |
+| --- | --- |
+| `convert_file(source, dest, fmt=None)` | Convert an audio or video file and return the written path |
+| `decode_file(path)` | Return `(samples, sample_rate)` for an audio or video file |
+| `read_wav(path)` | Return `(samples, sample_rate)` for a WAV file |
+| `write_wav(path, samples, sample_rate, bit_depth=16)` | Write a WAV file and return the path |
+| `Project` | In-memory audio project with tracks, selection, and cursor |
+| `Range` | A time range in seconds, with `start` and `end` |
+| `open_into(project, path, mode="replace")` | Open a file into a project. `mode` is `replace`, `append`, `insert`, or `track` |
+| `render(project)` | Return the mixed samples for a project |
+| `trim_to_selection(project)` | Keep only the current selection |
+| `normalize(project)` | Adjust project gain so the peak is near -1 dB |
+| `apply_fades(samples, sample_rate, fade_in, fade_out)` | Return samples with fade-in and fade-out applied |
+| `export_audio(project, path, fmt, ...)` | Export the project mix and return the written path |
+| `export_regions(project, folder, fmt="wav")` | Export marked regions and return the written paths |
+| `AUDIO_EXTS` | Audio file extensions the library can open |
+| `VIDEO_EXTS` | Video file extensions the library can open for their audio track |
+| `TARGET_FORMATS` | Export format names: `mp3`, `wav`, `flac`, `aac`, `m4a`, `ogg`, `opus`, `wma`, `alac` |
+| `StudioError` | Raised when a file cannot be opened, edited, or written |
+
+ALAC is written as `.m4a`. Pass `fmt="alac"` when the destination name alone would be read as AAC.

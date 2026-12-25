@@ -102,3 +102,10 @@ Opus is always 48 kHz. ALAC is saved as `.m4a`. Conversion runs on this device.
 ## Speech tools
 
 Speech-to-text and text-to-speech are on the online [Audio Editing Studio](https://raugen.com/ai-studio/audio-editing-studio). **Help → Online Audio Editing Studio** opens that page.
+
+## Related documents
+
+- [Product overview](../README.md)
+- [Screenshots](ui/README.md)
+- [Packaging](../packaging/README.md)
+- [Python library](LIBRARY.md)
