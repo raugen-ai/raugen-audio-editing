@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QSlider,
     QSplitter,
     QStatusBar,
@@ -354,7 +355,7 @@ class StudioWindow(QMainWindow):
         self.tabs.addTab(self._edit_tab(), "Edit")
         self.tabs.addTab(self._export_tab(), "Export")
         self.tabs.addTab(self._markers_tab(), "Markers")
-        self.tabs.setMinimumWidth(320)
+        self.tabs.setMinimumWidth(360)
         splitter.addWidget(self.tabs)
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 0)
@@ -363,6 +364,8 @@ class StudioWindow(QMainWindow):
     def _edit_tab(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(8)
         form = QFormLayout()
         self.sel_start = QDoubleSpinBox()
         self.sel_end = QDoubleSpinBox()
@@ -435,7 +438,8 @@ class StudioWindow(QMainWindow):
         self.denoise.setCurrentText("medium")
         denoise_btn = QPushButton("Reduce noise")
         denoise_btn.clicked.connect(self.apply_denoise)
-        clean.addRow(self.denoise, denoise_btn)
+        clean.addRow("Noise", self.denoise)
+        clean.addRow(denoise_btn)
         self.pause_db = QSlider(Qt.Orientation.Horizontal)
         self.pause_db.setRange(-70, -20)
         self.pause_db.setValue(-45)
@@ -465,7 +469,8 @@ class StudioWindow(QMainWindow):
         self.loudness.setCurrentIndex(1)
         loud_btn = QPushButton("Set loudness")
         loud_btn.clicked.connect(self.apply_loudness)
-        clean.addRow(self.loudness, loud_btn)
+        clean.addRow("Loudness", self.loudness)
+        clean.addRow(loud_btn)
         layout.addLayout(clean)
 
         layout.addWidget(QLabel("Track EQ"))
@@ -495,7 +500,11 @@ class StudioWindow(QMainWindow):
         self.comp_preset.currentTextChanged.connect(self._comp_preset)
         layout.addWidget(self.comp_preset)
         layout.addStretch(1)
-        return page
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(page)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        return scroll
 
     def _export_tab(self) -> QWidget:
         page = QWidget()
@@ -534,6 +543,9 @@ class StudioWindow(QMainWindow):
         self.export_note.setObjectName("muted")
         layout.addWidget(self.export_note)
         layout.addStretch(1)
+        wav_index = self.format_box.findData("wav")
+        if wav_index >= 0:
+            self.format_box.setCurrentIndex(wav_index)
         self._format_changed()
         return page
 
