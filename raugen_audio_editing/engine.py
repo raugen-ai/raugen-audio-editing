@@ -776,6 +776,19 @@ def _atempo_chain(tempo: float) -> list[str]:
     return parts
 
 
+def convert_file(source: str | Path, dest: str | Path, fmt: str | None = None) -> Path:
+    """Convert an audio or video file to another audio format."""
+    target = Path(dest)
+    kind = (fmt or target.suffix.lower().lstrip(".")).lower()
+    if kind == "wave":
+        kind = "wav"
+    if kind not in TARGET_FORMATS:
+        raise StudioError(f"Unsupported format: {kind or target.name}")
+    project = Project()
+    open_into(project, source)
+    return export_audio(project, target, kind)
+
+
 def export_audio(
     project: Project,
     path: str | Path,

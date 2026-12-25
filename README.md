@@ -40,6 +40,7 @@ ALAC is written as `.m4a`.
 - [User guide](docs/DESKTOP.md) — workspace, editing, effects, and export
 - [Screenshots](docs/ui/README.md) — sample view of the studio
 - [Packaging](packaging/README.md) — build the Windows, macOS, and Linux packages
+- [Python library](docs/LIBRARY.md) — call the studio from another Python package
 
 ## Install from source
 
@@ -55,6 +56,14 @@ python3 -m venv .venv
 ```
 
 On Linux and macOS, `make install` and `make run` do the same from the repository root.
+
+Other Python packages can import the installed library. See [Use raugen-audio-editing from Python](docs/LIBRARY.md).
+
+```python
+from raugen_audio_editing import convert_file
+
+convert_file("clip.mp3", "clip.wav")
+```
 
 On Windows, use `.venv\Scripts\python.exe -m raugen_audio_editing`.
 
