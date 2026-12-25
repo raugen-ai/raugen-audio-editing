@@ -11,7 +11,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-pack = ["pyinstaller>=6.22"]
+pack = ["pyinstaller>=6.22", "pillow>=10"]
 
 [project.scripts]
 raugen-audio-editing = "raugen_audio_editing.__main__:main"

@@ -39,6 +39,7 @@ ALAC is written as `.m4a`.
 - [Documentation index](docs/README.md) — all raugen-audio-editing documents
 - [User guide](docs/DESKTOP.md) — workspace, editing, effects, and export
 - [Screenshots](docs/ui/README.md) — sample view of the studio
+- [Packaging](packaging/README.md) — build the Windows, macOS, and Linux packages
 
 ## Install from source
 
