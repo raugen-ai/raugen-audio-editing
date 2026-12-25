@@ -1,6 +1,6 @@
 # raugen-audio-editing
 
-raugen-audio-editing is a desktop audio studio for Windows, macOS, and Linux. Open audio or video, trim and join clips, fade and change volume, record from the microphone, and export WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, or ALAC. The same package can also be imported from another Python program.
+raugen-audio-editing is a local audio studio for Windows, macOS, and Linux. Open audio or video, trim and join clips, fade and change volume, record from the microphone, and export WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, or ALAC. The studio opens in your browser and keeps files on this device. The same package can also be imported from another Python program.
 
 The online audio studio is [Audio Editing Studio](https://raugen.com/ai-studio/audio-editing-studio) on raugen.com.
 
@@ -8,7 +8,7 @@ The online audio studio is [Audio Editing Studio](https://raugen.com/ai-studio/a
 
 ## Get the studio
 
-Run raugen-audio-editing from source, or build a desktop package with the [packaging guide](packaging/README.md). A packaged build includes Python, Qt, and FFmpeg, so it opens and converts files without a separate install of those tools. Files stay on this device.
+Run raugen-audio-editing from source, or build a desktop package with the [packaging guide](packaging/README.md). A packaged build includes Python and FFmpeg, so it opens and converts files without a separate install of those tools. Running from source opens the local studio in your browser. Files stay on this device.
 
 Speech-to-text and text-to-speech are on the online Audio Editing Studio.
 
@@ -16,17 +16,17 @@ Speech-to-text and text-to-speech are on the online Audio Editing Studio.
 
 - Open audio, or pull the audio track out of a video
 - Record from the microphone
-- Play the mix, or play only the selection
+- Play the mix
 - Trim, cut, copy, paste, and delete a selection
 - Join files at the cursor or at the end
 - Split, reverse, duplicate, and arrange clips on more than one track
 - Change volume, normalize, and fade in or out
-- Reduce noise, shorten pauses, change speed and pitch, and set loudness
+- Reduce noise, shorten pauses, change speed, and set loudness
 - Apply track EQ and compression
 - Add markers and export regions
 - Convert to WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, or ALAC
 
-See the [user guide](docs/DESKTOP.md) for the workspace, menus, and step-by-step tasks.
+See the [user guide](docs/DESKTOP.md) for the workspace and step-by-step tasks.
 
 ## Supported files
 
@@ -42,6 +42,7 @@ ALAC is written as `.m4a`.
 
 - Windows, macOS, or Linux
 - Python 3.11 or later, when running from source or using the library
+- A browser, when running the studio from source
 - No separate Python or FFmpeg install for a packaged desktop build
 - A microphone, when recording
 
@@ -84,7 +85,7 @@ Install the package in the environment that will import it:
 pip install git+https://github.com/raugen-ai/raugen-audio-editing.git
 ```
 
-The import name is `raugen_audio_editing`. Importing the library does not open the desktop window.
+The import name is `raugen_audio_editing`. Importing the library does not start the studio.
 
 ```python
 from raugen_audio_editing import Engine
@@ -99,7 +100,7 @@ The [library guide](docs/LIBRARY.md) lists the engine and every public function,
 
 ## Build a desktop package
 
-The [packaging guide](packaging/README.md) builds `raugen-audio-editing.exe`, `raugen-audio-editing-linux`, and the two Mac disk images. Each package includes the studio, Python, Qt, and FFmpeg.
+The [packaging guide](packaging/README.md) builds `raugen-audio-editing.exe`, `raugen-audio-editing-linux`, and the two Mac disk images. Each package includes the studio, Python, and FFmpeg.
 
 ## Documentation
 

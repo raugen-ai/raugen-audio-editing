@@ -27,11 +27,6 @@ def ensure_icons() -> None:
         run([sys.executable, str(PACKAGING / "make_icons.py")])
 
 
-def ensure_windows_icu() -> None:
-    if platform.system() == "Windows":
-        run([sys.executable, str(PACKAGING / "fetch_windows_icu.py")])
-
-
 def pyinstaller() -> None:
     run(
         [
@@ -87,7 +82,6 @@ def main() -> int:
 
         return build_macos_package()
     ensure_icons()
-    ensure_windows_icu()
     pyinstaller()
     if system == "Windows":
         artifact = build_windows()

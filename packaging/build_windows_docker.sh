@@ -16,5 +16,4 @@ docker run --rm \
 . /opt/mkuserwineprefix
 wine python -m pip install -U pip
 wine python -m pip install -e ".[pack]"
-export WINEPATH="C:\\Python\\Lib\\site-packages\\PySide6;C:\\Python\\Lib\\site-packages\\shiboken6"
 wine python packaging/build.py'

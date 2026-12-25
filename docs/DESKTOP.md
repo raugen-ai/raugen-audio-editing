@@ -6,26 +6,26 @@ This guide describes the raugen-audio-editing workspace and the tasks you can co
 
 ## Workspace
 
-The window has four areas:
+Start the studio with `python -m raugen_audio_editing`. It opens at [http://127.0.0.1:8774/](http://127.0.0.1:8774/).
+
+The workspace has three areas:
 
 | Area | Purpose |
 | --- | --- |
-| Menu bar | File, Edit, Clip, Markers, Track, Effects, Convert, View, and Help |
-| Toolbar | Open, record, play, trim, cut, zoom, and export |
+| Toolbar | Open, insert, add at end, record, play, undo, redo, trim, cut, copy, paste, delete, split, marker, convert, and export |
 | Waveform | The mix, the cursor, the selection, and markers |
-| Properties | Edit, Export, and Markers |
+| Inspector | Edit, Export, and Markers |
 
 The status bar shows the file name, length, sample rate, channels, and the selection length.
 
 ## Open a file
 
-1. Choose **File → Open audio or video…**, click **Open**, or drop a file on the window.
+1. Click **Open**, or drop a file on the waveform.
 2. A video file opens as its audio track.
-3. **File → Insert audio at cursor…** places another file at the cursor.
-4. **File → Add audio at end…** joins a file after the current mix.
-5. **Track → Add audio as a new track…** puts the file on a new track.
+3. **Insert** places another file at the cursor.
+4. **Add at end** joins a file after the current mix.
 
-**File → Record from microphone** starts a recording. Choose Record again to stop. The recording is added to the project.
+**Record** starts a recording from the microphone. Choose **Stop** to finish. The recording is added to the project.
 
 ## Select and edit
 
@@ -34,21 +34,18 @@ Drag on the waveform to select a part. Click to move the cursor.
 - **Trim** keeps only the selection.
 - **Delete** removes the selection and closes the gap.
 - **Cut**, **Copy**, and **Paste** move a selection. Paste inserts at the cursor.
-- **T** trims to the selection. **Delete** removes it.
 
-Undo and redo are on the toolbar and in **Edit**.
+**Undo** and **Redo** are on the toolbar.
 
 ## Clips and tracks
 
-Click a clip on the waveform to select it.
-
 - **Split** cuts the clip at the cursor.
-- **Clip → Clip from selection** makes the selected part its own clip.
-- **Clip → Duplicate clip** places a copy after the clip.
-- **Clip → Reverse clip** plays the clip backwards.
-- The Edit panel can change clip volume, reverse the clip, and insert silence at the cursor.
+- **Clip selection** makes the selected part its own clip.
+- **Duplicate clip** places a copy after the clip.
+- **Reverse clip** plays the clip backwards.
+- The Edit panel can change clip volume and insert silence at the cursor.
 
-**Track → Add empty track** adds a track. Mute, solo, and remove are on the Track menu. Overlapping clips on different tracks play together.
+**Add track** adds a track. Mute, solo, and remove are on the Edit panel. Overlapping clips on different tracks play together.
 
 ## Volume, fades, and cleanup
 
@@ -57,51 +54,32 @@ On the Edit panel:
 - Volume, Fade in, and Fade out change the whole mix.
 - **Normalize** sets the loudest peak to −1 dB.
 - **Reset** restores volume and fades.
-- **Reduce noise**, **Shorten pauses**, **Apply speed and pitch**, and **Set loudness** change the selected clip.
+- **Reduce noise**, **Shorten pauses**, **Speed 1.1x**, and **Set loudness** change the selected clip.
 - Track EQ presets include Flat, Voice, Warm, Bass, Bright, Rumble, and Telephone.
 - The compressor presets are Gentle, Voice, Music, and Heavy.
 
 ## Markers
 
-- **M** adds a marker at the cursor.
-- **R** makes a region from the selection.
+- **Marker** adds a marker at the cursor.
+- **Region from selection** makes a region from the selection.
 - The Markers tab lists markers. Click one to move the cursor there.
 - **Export regions** writes each region as its own file.
 
 ## Export and convert
 
-1. Open the **Export** tab, or choose a format in **Convert**.
+1. Open the **Export** tab.
 2. Choose WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, or ALAC.
 3. Set bitrate, sample rate, and channels when the format uses them. WAV can be 16-bit, 24-bit, or 32-bit.
 4. Check **Export selection only** to write just the selected part.
-5. Click **Export WAV**, or **File → Export**.
+5. Click **Export**.
+
+**Convert file** writes one file in the chosen format and leaves the original unchanged.
 
 Opus is always 48 kHz. ALAC is saved as `.m4a`. Conversion runs on this device.
 
-## Shortcuts
-
-| Keys | Action |
-| --- | --- |
-| Ctrl+O | Open audio or video |
-| Ctrl+S | Export |
-| Space | Play or pause |
-| Ctrl+Z | Undo |
-| Ctrl+Shift+Z | Redo |
-| Ctrl+X | Cut |
-| Ctrl+C | Copy |
-| Ctrl+V | Paste |
-| T | Trim to selection |
-| Delete | Delete selection |
-| S | Split at cursor |
-| M | Add marker |
-| R | Region from selection |
-| Ctrl+0 | Fit to window |
-| Ctrl+= | Zoom in |
-| Ctrl+- | Zoom out |
-
 ## Speech tools
 
-Speech-to-text and text-to-speech are on the online [Audio Editing Studio](https://raugen.com/ai-studio/audio-editing-studio). **Help → Online Audio Editing Studio** opens that page.
+Speech-to-text and text-to-speech are on the online [Audio Editing Studio](https://raugen.com/ai-studio/audio-editing-studio).
 
 ## Related documents
 

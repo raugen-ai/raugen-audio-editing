@@ -1,4 +1,4 @@
-"""Launch the raugen-audio-editing desktop studio."""
+"""Launch the raugen-audio-editing studio."""
 
 from raugen_audio_editing.studio import main
 

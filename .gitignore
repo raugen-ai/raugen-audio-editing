@@ -1,4 +1,7 @@
 .venv/
+studio/node_modules/
+studio/.next/
+studio/out/
 dist/
 build/
 __pycache__/

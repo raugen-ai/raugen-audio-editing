@@ -1,4 +1,4 @@
-"""Load, edit, mix, and convert audio for the desktop studio."""
+"""Load, edit, mix, and convert audio for the local studio."""
 
 from __future__ import annotations
 
@@ -884,7 +884,7 @@ def close_project(project: Project) -> None:
 
 
 class Engine:
-    """Central audio engine used by the desktop studio and other packages."""
+    """Central audio engine used by the local studio and other packages."""
 
     def __init__(self, project: Project | None = None) -> None:
         self.project = project if project is not None else Project()

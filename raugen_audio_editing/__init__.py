@@ -1,6 +1,6 @@
-"""raugen-audio-editing desktop studio and audio library.
+"""raugen-audio-editing local studio and audio library.
 
-Importing this package does not start the desktop window.
+Importing this package does not start the studio.
 """
 
 from raugen_audio_editing.engine import (

@@ -1,10 +1,9 @@
 [project]
 name = "raugen-audio-editing"
 version = "0.1.0"
-description = "raugen-audio-editing desktop studio and audio library"
+description = "raugen-audio-editing local studio and audio library"
 requires-python = ">=3.11"
 dependencies = [
-  "PySide6>=6.10",
   "numpy>=1.26",
   "imageio-ffmpeg>=0.5",
 ]
@@ -22,6 +21,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["raugen_audio_editing*"]
+
+[tool.setuptools.package-data]
+raugen_audio_editing = ["web/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

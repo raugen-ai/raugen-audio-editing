@@ -1,6 +1,6 @@
 # Packaging raugen-audio-editing
 
-Windows and Linux packages freeze the studio with PyInstaller. Mac packages include a private CPython runtime and the studio's Python libraries. Each package includes Python, Qt, and FFmpeg, so users can open it without installing those separately.
+Windows and Linux packages freeze the studio with PyInstaller. Mac packages include a private CPython runtime and the studio's Python libraries. Each package includes Python and FFmpeg, so users can open it without installing those separately.
 
 | System | Package |
 | --- | --- |
@@ -9,7 +9,7 @@ Windows and Linux packages freeze the studio with PyInstaller. Mac packages incl
 | Apple Silicon Mac | `raugen-audio-editing-macos-arm64.dmg` |
 | Intel Mac | `raugen-audio-editing-macos-x86_64.dmg` |
 
-The packages include the studio, Python, Qt, and FFmpeg. They open audio and video, and they convert to WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, and ALAC.
+The packages include the studio, Python, and FFmpeg. They open audio and video, and they convert to WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, and ALAC.
 
 ## Requirements
 
@@ -58,7 +58,7 @@ On Linux, with Docker:
 packaging/build_windows_docker.sh
 ```
 
-The Windows build writes `dist/release/raugen-audio-editing.exe`. It also downloads the ICU libraries Qt needs on Windows and stores them in `packaging/windows-icu/`.
+The Windows build writes `dist/release/raugen-audio-editing.exe`.
 
 ## macOS
 

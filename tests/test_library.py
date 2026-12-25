@@ -11,7 +11,7 @@ def test_import_does_not_load_the_desktop_window() -> None:
     script = (
         "import sys, raugen_audio_editing; "
         "assert 'raugen_audio_editing.studio' not in sys.modules; "
-        "assert 'PySide6' not in sys.modules; "
+        "assert 'raugen_audio_editing.server' not in sys.modules; "
         "from raugen_audio_editing import Engine, convert_file, decode_file"
     )
     subprocess.check_call([sys.executable, "-c", script])

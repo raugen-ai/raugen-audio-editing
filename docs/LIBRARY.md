@@ -12,9 +12,9 @@ From a local checkout:
 pip install -e .
 ```
 
-Importing the package does not open the desktop window.
+Importing the package does not start the studio.
 
-The desktop studio and other packages use the same `Engine`. Create one engine, open audio into it, trim a selection, and export.
+The local studio and other packages use the same `Engine`. Create one engine, open audio into it, trim a selection, and export.
 
 ```python
 from raugen_audio_editing import Engine
