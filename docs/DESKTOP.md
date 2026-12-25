@@ -6,7 +6,7 @@ This guide describes the raugen-audio-editing workspace and the tasks you can co
 
 ## Workspace
 
-Start the studio with `python -m raugen_audio_editing`. It opens at [http://127.0.0.1:8774/](http://127.0.0.1:8774/).
+Start the studio with `make run`. It opens at [http://127.0.0.1:8774/](http://127.0.0.1:8774/).
 
 The workspace has three areas:
 

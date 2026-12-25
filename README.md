@@ -46,19 +46,17 @@ ALAC is written as `.m4a`.
 - No separate Python or FFmpeg install for a packaged desktop build
 - A microphone, when recording
 
-## Install from source
-
-Linux and macOS:
+## Run from source
 
 ```bash
 git clone https://github.com/raugen-ai/raugen-audio-editing.git
 cd raugen-audio-editing
-python3 -m venv .venv
-.venv/bin/pip install -e .
-.venv/bin/python -m raugen_audio_editing
+make run
 ```
 
-Windows:
+`make run` creates `.venv` if needed, installs the package, and opens the studio at [http://127.0.0.1:8774/](http://127.0.0.1:8774/). Use `make run ARGS=--no-browser` on a headless host, or `make run PORT=8874` for another port. `make test` runs the test suite. `make package` builds the desktop package for the current system.
+
+On Windows without Make:
 
 ```powershell
 git clone https://github.com/raugen-ai/raugen-audio-editing.git
@@ -67,15 +65,6 @@ py -3 -m venv .venv
 .venv\Scripts\pip install -e .
 .venv\Scripts\python.exe -m raugen_audio_editing
 ```
-
-On Linux and macOS, the Makefile runs the same steps from the repository root:
-
-```bash
-make install
-make run
-```
-
-`make test` runs the test suite. `make package` builds the desktop package for the current system.
 
 ## Use from Python
 
