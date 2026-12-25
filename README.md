@@ -1,12 +1,18 @@
 # raugen-audio-editing
 
-raugen-audio-editing is a desktop audio studio for Windows, macOS, and Linux. Open audio or video, trim and join clips, fade and change volume, record from the microphone, and export WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, or ALAC.
+raugen-audio-editing is a desktop audio studio for Windows, macOS, and Linux. Open audio or video, trim and join clips, fade and change volume, record from the microphone, and export WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, or ALAC. The same package can also be imported from another Python program.
 
 The online audio studio is [Audio Editing Studio](https://raugen.com/ai-studio/audio-editing-studio) on raugen.com.
 
 ![raugen-audio-editing with a waveform, a selected region, and the Edit panel](docs/ui/studio.png)
 
-## What you can do
+## Get the studio
+
+Run raugen-audio-editing from source, or build a desktop package with the [packaging guide](packaging/README.md). A packaged build includes Python, Qt, and FFmpeg, so it opens and converts files without a separate install of those tools. Files stay on this device.
+
+Speech-to-text and text-to-speech are on the online Audio Editing Studio.
+
+## Features
 
 - Open audio, or pull the audio track out of a video
 - Record from the microphone
@@ -22,8 +28,6 @@ The online audio studio is [Audio Editing Studio](https://raugen.com/ai-studio/a
 
 See the [user guide](docs/DESKTOP.md) for the workspace, menus, and step-by-step tasks.
 
-Speech-to-text and text-to-speech are on the online Audio Editing Studio. Files stay on this device.
-
 ## Supported files
 
 | Kind | Formats |
@@ -34,38 +38,75 @@ Speech-to-text and text-to-speech are on the online Audio Editing Studio. Files 
 
 ALAC is written as `.m4a`.
 
-## Documentation
+## Requirements
 
-- [Documentation index](docs/README.md) — all raugen-audio-editing documents
-- [User guide](docs/DESKTOP.md) — workspace, editing, effects, and export
-- [Screenshots](docs/ui/README.md) — sample view of the studio
-- [Packaging](packaging/README.md) — build the Windows, macOS, and Linux packages
-- [Python library](docs/LIBRARY.md) — call the studio from another Python package
+- Windows, macOS, or Linux
+- Python 3.11 or later, when running from source or using the library
+- No separate Python or FFmpeg install for a packaged desktop build
+- A microphone, when recording
 
 ## Install from source
 
-Python 3.11 or later is required.
+Linux and macOS:
 
 ```bash
 git clone https://github.com/raugen-ai/raugen-audio-editing.git
 cd raugen-audio-editing
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
 .venv/bin/pip install -e .
 .venv/bin/python -m raugen_audio_editing
 ```
 
-On Linux and macOS, `make install` and `make run` do the same from the repository root.
+Windows:
 
-Other Python packages can import the installed library. See [Use raugen-audio-editing from Python](docs/LIBRARY.md).
+```powershell
+git clone https://github.com/raugen-ai/raugen-audio-editing.git
+cd raugen-audio-editing
+py -3 -m venv .venv
+.venv\Scripts\pip install -e .
+.venv\Scripts\python.exe -m raugen_audio_editing
+```
+
+On Linux and macOS, the Makefile runs the same steps from the repository root:
+
+```bash
+make install
+make run
+```
+
+`make test` runs the test suite. `make package` builds the desktop package for the current system.
+
+## Use from Python
+
+Install the package in the environment that will import it:
+
+```bash
+pip install git+https://github.com/raugen-ai/raugen-audio-editing.git
+```
+
+The import name is `raugen_audio_editing`. Importing the library does not open the desktop window.
 
 ```python
-from raugen_audio_editing import convert_file
+from raugen_audio_editing import convert_file, decode_file
 
+samples, sample_rate = decode_file("clip.mp3")
+print(sample_rate, samples.shape)
 convert_file("clip.mp3", "clip.wav")
 ```
 
-On Windows, use `.venv\Scripts\python.exe -m raugen_audio_editing`.
+The [library guide](docs/LIBRARY.md) lists every public function, including trim, mix, and export.
+
+## Build a desktop package
+
+The [packaging guide](packaging/README.md) builds `raugen-audio-editing.exe`, `raugen-audio-editing-linux`, and the two Mac disk images. Each package includes the studio, Python, Qt, and FFmpeg.
+
+## Documentation
+
+- [Documentation index](docs/README.md) — all raugen-audio-editing documents
+- [User guide](docs/DESKTOP.md) — workspace, editing, effects, and export
+- [Python library](docs/LIBRARY.md) — install, examples, and the public API
+- [Screenshots](docs/ui/README.md) — sample view of the studio
+- [Packaging](packaging/README.md) — build the Windows, macOS, and Linux packages
 
 ## License
 
