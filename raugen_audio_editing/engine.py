@@ -11,7 +11,11 @@ from pathlib import Path
 import numpy as np
 
 from raugen_audio_editing.model import (
+    COMPRESSOR_PRESETS,
+    EQ_PRESETS,
     Clip,
+    Compressor,
+    Eq,
     Marker,
     MixEffects,
     Project,
@@ -877,3 +881,184 @@ def close_project(project: Project) -> None:
     project.file_name = "audio"
     project._undo.clear()
     project._redo.clear()
+
+
+class Engine:
+    """Central audio engine used by the desktop studio and other packages."""
+
+    def __init__(self, project: Project | None = None) -> None:
+        self.project = project if project is not None else Project()
+
+    @classmethod
+    def from_path(cls, path: str | Path, mode: str = "replace") -> Engine:
+        engine = cls()
+        engine.open(path, mode)
+        return engine
+
+    def open(self, path: str | Path, mode: str = "replace") -> None:
+        open_into(self.project, path, mode)
+
+    def close(self) -> None:
+        close_project(self.project)
+
+    def undo(self) -> None:
+        self.project.undo()
+
+    def redo(self) -> None:
+        self.project.redo()
+
+    def set_cursor(self, time: float) -> None:
+        duration = self.project.duration
+        self.project.cursor = max(0.0, min(duration, float(time))) if duration else max(0.0, float(time))
+
+    def set_selection(self, start: float, end: float) -> None:
+        self.project.selection = Range(start, end)
+
+    def clear_selection(self) -> None:
+        self.project.selection = None
+
+    def select_all(self) -> None:
+        if self.project.has_audio:
+            self.project.selection = Range(0.0, self.project.duration)
+
+    def select_at(self, time: float) -> None:
+        self.set_cursor(time)
+        self.project.selection = None
+        clip = self.project.clip_at(self.project.cursor)
+        self.project.selected_clip = clip.id if clip else None
+
+    def set_effects(self, gain_db: float, fade_in: float, fade_out: float) -> None:
+        self.project.effects.gain_db = gain_db
+        self.project.effects.fade_in = fade_in
+        self.project.effects.fade_out = fade_out
+
+    def reset_effects(self) -> None:
+        self.set_effects(0.0, 0.0, 0.0)
+
+    def set_clip(self, gain_db: float | None = None, reverse: bool | None = None) -> None:
+        clip = self.project.clip(self.project.selected_clip)
+        if clip is None:
+            return
+        if gain_db is not None:
+            clip.gain_db = gain_db
+        if reverse is not None:
+            clip.reverse = reverse
+
+    def reverse_clip(self) -> None:
+        clip = self.project.clip(self.project.selected_clip)
+        if clip is None:
+            raise StudioError("Select a clip to reverse.")
+        clip.reverse = not clip.reverse
+
+    def current_track(self):
+        track = self.project.track_of(self.project.selected_clip)
+        return track or (self.project.tracks[0] if self.project.tracks else None)
+
+    def set_eq(self, low_cut: float, low: float, mid: float, high: float) -> None:
+        track = self.current_track()
+        if track is None:
+            return
+        track.eq = Eq(low_cut=low_cut, low=low, mid=mid, high=high)
+
+    def set_eq_preset(self, name: str) -> None:
+        track = self.current_track()
+        preset = EQ_PRESETS.get(name)
+        if track is None or preset is None:
+            return
+        track.eq = Eq(preset.low_cut, preset.low, preset.mid, preset.high)
+
+    def set_compressor_preset(self, name: str) -> None:
+        track = self.current_track()
+        if track is None:
+            return
+        if name == "off":
+            track.compressor = Compressor()
+        elif name in COMPRESSOR_PRESETS:
+            preset = COMPRESSOR_PRESETS[name]
+            track.compressor = Compressor(
+                preset.on, preset.threshold, preset.ratio, preset.attack, preset.release, preset.output
+            )
+
+    def toggle_mute(self) -> None:
+        track = self.current_track()
+        if track is None:
+            return
+        track.mute = not track.mute
+
+    def toggle_solo(self) -> None:
+        track = self.current_track()
+        if track is None:
+            return
+        track.solo = not track.solo
+
+    def selected_clip_id(self) -> str:
+        clip = self.project.clip(self.project.selected_clip) or self.project.clip_at(self.project.cursor)
+        if clip is None:
+            raise StudioError("Select a clip first.")
+        self.project.selected_clip = clip.id
+        return clip.id
+
+    def render(self):
+        return render(self.project)
+
+    def peaks(self, buckets: int = 1600):
+        return peaks(self.render(), buckets)
+
+    def trim(self) -> None:
+        trim_to_selection(self.project)
+
+    def delete_selection(self) -> None:
+        delete_selection(self.project)
+
+    def copy(self) -> None:
+        copy_selection(self.project)
+
+    def cut(self) -> None:
+        cut_selection(self.project)
+
+    def paste(self) -> None:
+        paste_clipboard(self.project)
+
+    def split(self) -> None:
+        split_at_cursor(self.project)
+
+    def clip_selection(self) -> None:
+        clip_from_selection(self.project)
+
+    def duplicate_clip(self, clip_id: str | None = None) -> None:
+        duplicate_clip(self.project, clip_id or self.project.selected_clip or "")
+
+    def delete_clip(self, clip_id: str | None = None) -> None:
+        delete_clip(self.project, clip_id or self.project.selected_clip or "")
+
+    def insert_silence(self, seconds: float) -> None:
+        insert_silence(self.project, seconds)
+
+    def add_marker(self, name: str | None = None):
+        return add_marker(self.project, name)
+
+    def add_region(self):
+        return region_from_selection(self.project)
+
+    def add_track(self):
+        return add_track(self.project)
+
+    def remove_track(self, track_id: str | None = None) -> None:
+        track = self.current_track()
+        remove_track(self.project, track_id or (track.id if track else ""))
+
+    def normalize(self) -> None:
+        normalize(self.project)
+
+    def apply_clip_effect(self, kind: str, clip_id: str | None = None, **options) -> None:
+        apply_clip_effect(self.project, clip_id or self.selected_clip_id(), kind, **options)
+
+    def export_audio(self, path: str | Path, fmt: str, **options):
+        return export_audio(self.project, path, fmt, **options)
+
+    def export_regions(self, folder: str | Path, fmt: str = "wav"):
+        return export_regions(self.project, folder, fmt)
+
+    @staticmethod
+    def convert_file(source: str | Path, dest: str | Path, fmt: str | None = None) -> Path:
+        return convert_file(source, dest, fmt)

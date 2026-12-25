@@ -14,6 +14,19 @@ pip install -e .
 
 Importing the package does not open the desktop window.
 
+The desktop studio and other packages use the same `Engine`. Create one engine, open audio into it, trim a selection, and export.
+
+```python
+from raugen_audio_editing import Engine
+
+audio = Engine.from_path("clip.wav")
+audio.set_selection(0.5, 1.5)
+audio.trim()
+audio.export_audio("trimmed.mp3", "mp3")
+```
+
+Convert or decode a file without keeping a project:
+
 ```python
 from raugen_audio_editing import convert_file, decode_file
 
@@ -22,17 +35,7 @@ print(sample_rate, samples.shape)
 convert_file("clip.mp3", "clip.wav")
 ```
 
-Open a project, trim a selection, and export:
-
-```python
-from raugen_audio_editing import Project, Range, export_audio, open_into, trim_to_selection
-
-project = Project()
-open_into(project, "clip.wav")
-project.selection = Range(0.5, 1.5)
-trim_to_selection(project)
-export_audio(project, "trimmed.mp3", "mp3")
-```
+The earlier function API still works. Project functions take a `Project`.
 
 `convert_file` accepts the same audio and video files as the studio. Failures raise `StudioError`.
 
@@ -40,6 +43,8 @@ export_audio(project, "trimmed.mp3", "mp3")
 
 | Name | What it does |
 | --- | --- |
+| `Engine` | Central audio engine. Owns the project and exposes open, edit, mix, and export |
+| `Engine.from_path(path, mode="replace")` | Open a file and return an engine |
 | `convert_file(source, dest, fmt=None)` | Convert an audio or video file and return the written path |
 | `decode_file(path)` | Return `(samples, sample_rate)` for an audio or video file |
 | `read_wav(path)` | Return `(samples, sample_rate)` for a WAV file |

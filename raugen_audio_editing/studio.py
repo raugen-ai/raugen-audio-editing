@@ -34,15 +34,8 @@ from PySide6.QtWidgets import (
 )
 
 from raugen_audio_editing import engine
-from raugen_audio_editing.model import (
-    COMPRESSOR_PRESETS,
-    EQ_PRESETS,
-    Compressor,
-    Eq,
-    Project,
-    Range,
-    StudioError,
-)
+from raugen_audio_editing.engine import Engine
+from raugen_audio_editing.model import StudioError
 
 try:
     from PySide6.QtMultimedia import QAudioFormat, QAudioOutput, QAudioSource, QMediaDevices, QMediaPlayer
@@ -148,10 +141,7 @@ class Waveform(QWidget):
         if event.button() != Qt.MouseButton.LeftButton or not self.window.project.has_audio:
             return
         self._drag_start = self.time_at(event.position().x())
-        self.window.project.cursor = self._drag_start
-        self.window.project.selection = None
-        clip = self.window.project.clip_at(self._drag_start)
-        self.window.project.selected_clip = clip.id if clip else None
+        self.window.engine.select_at(self._drag_start)
         self.changed.emit()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802
@@ -159,8 +149,8 @@ class Waveform(QWidget):
             return
         current = self.time_at(event.position().x())
         if abs(current - self._drag_start) >= 0.01:
-            self.window.project.selection = Range(self._drag_start, current)
-            self.window.project.cursor = current
+            self.window.engine.set_selection(self._drag_start, current)
+            self.window.engine.set_cursor(current)
             self.changed.emit()
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802
@@ -171,7 +161,7 @@ class Waveform(QWidget):
 class StudioWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
-        self.project = Project()
+        self.engine = Engine()
         self.export_format = "wav"
         self.bitrate: int | None = None
         self.export_rate: int | None = None
@@ -204,6 +194,10 @@ class StudioWindow(QMainWindow):
             self.player.setAudioOutput(self.audio_output)
             self.player.playbackStateChanged.connect(self._playback_changed)
         self.refresh()
+
+    @property
+    def project(self):
+        return self.engine.project
 
     def visible_range(self) -> tuple[float, float]:
         duration = max(self.project.duration, 0.001)
@@ -571,7 +565,7 @@ class StudioWindow(QMainWindow):
 
     def mix(self):
         if self._mix is None and self.project.has_audio:
-            self._mix = engine.render(self.project)
+            self._mix = self.engine.render()
         return self._mix
 
     def refresh(self) -> None:
@@ -640,38 +634,38 @@ class StudioWindow(QMainWindow):
         start = min(self.sel_start.value(), self.sel_end.value())
         end = max(self.sel_start.value(), self.sel_end.value())
         if end > start:
-            self.project.selection = Range(start, end)
+            self.engine.set_selection(start, end)
             self.waveform.update()
 
     def _mix_changed(self) -> None:
         if not self.project.has_audio:
             return
         max_fade = max(0.1, min(10.0, self.project.duration or 0.1))
-        self.project.effects.gain_db = self.gain.value() / 2.0
-        self.project.effects.fade_in = (self.fade_in.value() / 100.0) * max_fade
-        self.project.effects.fade_out = (self.fade_out.value() / 100.0) * max_fade
+        self.engine.set_effects(
+            self.gain.value() / 2.0,
+            (self.fade_in.value() / 100.0) * max_fade,
+            (self.fade_out.value() / 100.0) * max_fade,
+        )
         self.invalidate()
         self.refresh()
 
     def _clip_changed(self) -> None:
-        clip = self.project.clip(self.project.selected_clip)
-        if clip is None:
+        if self.project.clip(self.project.selected_clip) is None:
             return
-        clip.gain_db = self.clip_gain.value() / 2.0
-        clip.reverse = self.reverse_box.isChecked()
+        self.engine.set_clip(self.clip_gain.value() / 2.0, self.reverse_box.isChecked())
         self.invalidate()
         self.refresh()
 
     def _current_track(self):
-        track = self.project.track_of(self.project.selected_clip)
-        return track or (self.project.tracks[0] if self.project.tracks else None)
+        return self.engine.current_track()
 
     def _eq_preset(self, name: str) -> None:
-        track = self._current_track()
+        from raugen_audio_editing.model import EQ_PRESETS
+
         preset = EQ_PRESETS.get(name)
-        if track is None or preset is None:
+        if preset is None:
             return
-        track.eq = Eq(preset.low_cut, preset.low, preset.mid, preset.high)
+        self.engine.set_eq_preset(name)
         self.low_cut.blockSignals(True)
         self.eq_low.blockSignals(True)
         self.eq_mid.blockSignals(True)
@@ -688,29 +682,17 @@ class StudioWindow(QMainWindow):
         self.refresh()
 
     def _eq_changed(self) -> None:
-        track = self._current_track()
-        if track is None:
-            return
-        track.eq = Eq(
-            low_cut=float(self.low_cut.value()),
-            low=self.eq_low.value() / 2.0,
-            mid=self.eq_mid.value() / 2.0,
-            high=self.eq_high.value() / 2.0,
+        self.engine.set_eq(
+            float(self.low_cut.value()),
+            self.eq_low.value() / 2.0,
+            self.eq_mid.value() / 2.0,
+            self.eq_high.value() / 2.0,
         )
         self.invalidate()
         self.refresh()
 
     def _comp_preset(self, name: str) -> None:
-        track = self._current_track()
-        if track is None:
-            return
-        if name == "off":
-            track.compressor = Compressor()
-        elif name in COMPRESSOR_PRESETS:
-            preset = COMPRESSOR_PRESETS[name]
-            track.compressor = Compressor(
-                preset.on, preset.threshold, preset.ratio, preset.attack, preset.release, preset.output
-            )
+        self.engine.set_compressor_preset(name)
         self.invalidate()
         self.refresh()
 
@@ -756,7 +738,7 @@ class StudioWindow(QMainWindow):
 
     def open_path(self, path: str, mode: str = "replace") -> None:
         self.stop()
-        self._run(lambda: engine.open_into(self.project, path, mode))
+        self._run(lambda: self.engine.open(path, mode))
         self.fit()
 
     def open_replace(self) -> None:
@@ -785,126 +767,107 @@ class StudioWindow(QMainWindow):
             if answer != QMessageBox.StandardButton.Yes:
                 return
         self.stop()
-        engine.close_project(self.project)
+        self.engine.close()
         self.invalidate()
         self.refresh()
 
     def undo(self) -> None:
-        self.project.undo()
+        self.engine.undo()
         self.invalidate()
         self.refresh()
 
     def redo(self) -> None:
-        self.project.redo()
+        self.engine.redo()
         self.invalidate()
         self.refresh()
 
     def cut(self) -> None:
-        self._run(lambda: engine.cut_selection(self.project))
+        self._run(self.engine.cut)
 
     def copy(self) -> None:
-        self._run(lambda: engine.copy_selection(self.project))
+        self._run(self.engine.copy)
 
     def paste(self) -> None:
-        self._run(lambda: engine.paste_clipboard(self.project))
+        self._run(self.engine.paste)
 
     def delete_selection(self) -> None:
-        self._run(lambda: engine.delete_selection(self.project))
+        self._run(self.engine.delete_selection)
 
     def trim(self) -> None:
-        self._run(lambda: engine.trim_to_selection(self.project))
+        self._run(self.engine.trim)
 
     def select_all(self) -> None:
         if self.project.has_audio:
-            self.project.selection = Range(0.0, self.project.duration)
+            self.engine.select_all()
             self.refresh()
 
     def deselect(self) -> None:
-        self.project.selection = None
+        self.engine.clear_selection()
         self.refresh()
 
     def split(self) -> None:
-        self._run(lambda: engine.split_at_cursor(self.project))
+        self._run(self.engine.split)
 
     def clip_selection(self) -> None:
-        self._run(lambda: engine.clip_from_selection(self.project))
+        self._run(self.engine.clip_selection)
 
     def duplicate(self) -> None:
-        clip_id = self.project.selected_clip
-        self._run(lambda: engine.duplicate_clip(self.project, clip_id or ""))
+        self._run(self.engine.duplicate_clip)
 
     def reverse_clip(self) -> None:
-        clip = self.project.clip(self.project.selected_clip)
-        if clip is None:
-            self._error("Select a clip to reverse.")
+        try:
+            self.engine.reverse_clip()
+        except StudioError as exc:
+            self._error(str(exc))
             return
-        clip.reverse = not clip.reverse
         self.invalidate()
         self.refresh()
 
     def remove_clip(self) -> None:
-        clip_id = self.project.selected_clip
-        self._run(lambda: engine.delete_clip(self.project, clip_id or ""))
+        self._run(self.engine.delete_clip)
 
     def insert_silence(self) -> None:
-        self._run(lambda: engine.insert_silence(self.project, self.silence.value()))
+        self._run(lambda: self.engine.insert_silence(self.silence.value()))
 
     def add_marker(self) -> None:
-        self._run(lambda: engine.add_marker(self.project))
+        self._run(self.engine.add_marker)
 
     def add_region(self) -> None:
-        self._run(lambda: engine.region_from_selection(self.project))
+        self._run(self.engine.add_region)
 
     def add_track(self) -> None:
-        self._run(lambda: engine.add_track(self.project))
+        self._run(self.engine.add_track)
 
     def toggle_mute(self) -> None:
-        track = self._current_track()
-        if track is None:
-            return
-        track.mute = not track.mute
+        self.engine.toggle_mute()
         self.invalidate()
         self.refresh()
 
     def toggle_solo(self) -> None:
-        track = self._current_track()
-        if track is None:
-            return
-        track.solo = not track.solo
+        self.engine.toggle_solo()
         self.invalidate()
         self.refresh()
 
     def remove_track(self) -> None:
-        track = self._current_track()
-        if track is None:
-            return
-        self._run(lambda: engine.remove_track(self.project, track.id))
+        self._run(self.engine.remove_track)
 
     def normalize(self) -> None:
-        self._run(lambda: engine.normalize(self.project))
+        self._run(self.engine.normalize)
 
     def reset_effects(self) -> None:
-        self.project.effects.gain_db = 0
-        self.project.effects.fade_in = 0
-        self.project.effects.fade_out = 0
+        self.engine.reset_effects()
         self.invalidate()
         self.refresh()
 
     def _selected_clip_id(self) -> str:
-        clip = self.project.clip(self.project.selected_clip) or self.project.clip_at(self.project.cursor)
-        if clip is None:
-            raise StudioError("Select a clip first.")
-        self.project.selected_clip = clip.id
-        return clip.id
+        return self.engine.selected_clip_id()
 
     def apply_denoise(self) -> None:
-        self._run(lambda: engine.apply_clip_effect(self.project, self._selected_clip_id(), "denoise", strength=self.denoise.currentText()))
+        self._run(lambda: self.engine.apply_clip_effect("denoise", strength=self.denoise.currentText()))
 
     def apply_silence(self) -> None:
         self._run(
-            lambda: engine.apply_clip_effect(
-                self.project,
-                self._selected_clip_id(),
+            lambda: self.engine.apply_clip_effect(
                 "silence",
                 threshold=self.pause_db.value(),
                 min_silence=self.pause_len.value(),
@@ -913,9 +876,7 @@ class StudioWindow(QMainWindow):
 
     def apply_speed(self) -> None:
         self._run(
-            lambda: engine.apply_clip_effect(
-                self.project,
-                self._selected_clip_id(),
+            lambda: self.engine.apply_clip_effect(
                 "speed",
                 tempo=self.tempo.value(),
                 semitones=self.pitch.value(),
@@ -924,9 +885,7 @@ class StudioWindow(QMainWindow):
 
     def apply_loudness(self) -> None:
         self._run(
-            lambda: engine.apply_clip_effect(
-                self.project,
-                self._selected_clip_id(),
+            lambda: self.engine.apply_clip_effect(
                 "loudness",
                 target=self.loudness.currentData(),
             )
@@ -955,7 +914,7 @@ class StudioWindow(QMainWindow):
         self.waveform.update()
 
     def go_start(self) -> None:
-        self.project.cursor = 0.0
+        self.engine.set_cursor(0.0)
         self.waveform.update()
 
     def toggle_play(self) -> None:
@@ -1000,7 +959,7 @@ class StudioWindow(QMainWindow):
     def _tick(self) -> None:
         if self.player is None:
             return
-        self.project.cursor = self._play_offset + self.player.position() / 1000.0
+        self.engine.set_cursor(self._play_offset + self.player.position() / 1000.0)
         self.waveform.update()
 
     def _playback_changed(self, state) -> None:
@@ -1077,8 +1036,7 @@ class StudioWindow(QMainWindow):
         if not path:
             return
         try:
-            engine.export_audio(
-                self.project,
+            self.engine.export_audio(
                 path,
                 fmt,
                 bitrate=self.bitrate_box.currentData(),
@@ -1097,14 +1055,14 @@ class StudioWindow(QMainWindow):
         if not folder:
             return
         try:
-            written = engine.export_regions(self.project, folder, self.export_format)
+            written = self.engine.export_regions(folder, self.export_format)
         except StudioError as exc:
             self._error(str(exc))
             return
         self.statusBar().showMessage(f"Exported {len(written)} regions")
 
     def _jump_marker(self, item: QListWidgetItem) -> None:
-        self.project.cursor = float(item.data(Qt.ItemDataRole.UserRole))
+        self.engine.set_cursor(float(item.data(Qt.ItemDataRole.UserRole)))
         self.waveform.update()
 
     def show_shortcuts(self) -> None:

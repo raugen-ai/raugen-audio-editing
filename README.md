@@ -87,14 +87,15 @@ pip install git+https://github.com/raugen-ai/raugen-audio-editing.git
 The import name is `raugen_audio_editing`. Importing the library does not open the desktop window.
 
 ```python
-from raugen_audio_editing import convert_file, decode_file
+from raugen_audio_editing import Engine
 
-samples, sample_rate = decode_file("clip.mp3")
-print(sample_rate, samples.shape)
-convert_file("clip.mp3", "clip.wav")
+audio = Engine.from_path("clip.wav")
+audio.set_selection(0.5, 1.5)
+audio.trim()
+audio.export_audio("trimmed.mp3", "mp3")
 ```
 
-The [library guide](docs/LIBRARY.md) lists every public function, including trim, mix, and export.
+The [library guide](docs/LIBRARY.md) lists the engine and every public function, including trim, mix, and export.
 
 ## Build a desktop package
 

@@ -5,6 +5,7 @@ Importing this package does not start the desktop window.
 
 from raugen_audio_editing.engine import (
     AUDIO_EXTS,
+    Engine,
     TARGET_FORMATS,
     VIDEO_EXTS,
     apply_fades,
@@ -25,6 +26,7 @@ __version__ = "0.1.0"
 
 __all__ = [
     "AUDIO_EXTS",
+    "Engine",
     "TARGET_FORMATS",
     "VIDEO_EXTS",
     "Project",
