@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import re
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+from raugen_audio_editing.project_io import SUFFIX
 from raugen_audio_editing.engine import (
     BITRATES,
     FORMAT_LABELS,
@@ -58,7 +60,7 @@ def _parse_multipart(handler: BaseHTTPRequestHandler) -> tuple[dict[str, str], l
         header, sep, data = part.partition(b"\r\n\r\n")
         if not sep:
             continue
-        data = data.rstrip(b"\r\n")
+        data = data.removesuffix(b"\r\n")
         disposition = ""
         for line in header.decode("utf-8", "replace").split("\r\n"):
             if line.lower().startswith("content-disposition:"):
@@ -169,6 +171,12 @@ class StudioApp:
     def open_files(self, files: list[tuple[str, bytes]], mode: str = "replace") -> dict:
         if not files:
             raise StudioError("Choose an audio or video file to open.")
+        if any(Path(name).suffix.lower() == SUFFIX for name, _ in files):
+            if len(files) != 1 or mode != "replace":
+                raise StudioError("Open a project on its own in replace mode.")
+            self.engine = Engine.from_project(files[0][1])
+            self.revision += 1
+            return self.state()
         for name, data in files:
             self.engine.open(self.save_upload(name, data), mode if self.engine.project.has_audio else "replace")
             mode = "append" if mode == "replace" else mode
@@ -321,6 +329,7 @@ def make_handler(app: StudioApp, port: int, web: Path):
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             if filename:
+                filename = re.sub(r'[^a-zA-Z0-9._ ()-]', '_', filename)
                 self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.end_headers()
             if self.command != "HEAD":
@@ -349,6 +358,11 @@ def make_handler(app: StudioApp, port: int, web: Path):
                     with app.lock:
                         body = _json({"peaks": app.peaks(buckets)})
                     return self._send(200, body, "application/json; charset=utf-8")
+                if path == "/api/project":
+                    with app.lock:
+                        body = app.engine.to_project()
+                        name = app.engine.project.file_name + SUFFIX
+                    return self._send(200, body, "application/zip", name)
                 if path == "/api/mix.wav":
                     with app.lock:
                         body = app.mix_wav()

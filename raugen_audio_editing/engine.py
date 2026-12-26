@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
+from raugen_audio_editing import project_io
 from raugen_audio_editing.model import (
     COMPRESSOR_PRESETS,
     EQ_PRESETS,
@@ -277,14 +278,14 @@ def _process_wav(samples: np.ndarray, sample_rate: int, filters: str) -> np.ndar
     if not filters or samples.size == 0:
         return samples
     with tempfile.TemporaryDirectory(prefix="raugen-audio-") as folder:
-        source = Path(folder) / "in.wav"
-        dest = Path(folder) / "out.wav"
-        write_wav(source, samples, sample_rate, 32)
-        _run_ffmpeg(["-i", str(source), "-af", filters, "-acodec", "pcm_f32le", str(dest)])
-        processed, rate = read_wav(dest)
-        if rate != sample_rate:
-            processed = resample(processed, rate, sample_rate)
-        return as_stereo(processed, samples.shape[1] if samples.ndim == 2 else 1)
+        # Raw float PCM preserves headroom and avoids wave's integer-only WAV reader.
+        source = Path(folder) / "in.f32"
+        dest = Path(folder) / "out.f32"
+        channels = samples.shape[1] if samples.ndim == 2 else 1
+        pcm = ["-f", "f32le", "-ar", str(sample_rate), "-ac", str(channels)]
+        samples.astype("<f4", copy=False).tofile(source)
+        _run_ffmpeg([*pcm, "-i", str(source), "-af", filters, *pcm, str(dest)])
+        return np.fromfile(dest, dtype="<f4").reshape(-1, channels)
 
 
 def apply_eq(samples: np.ndarray, sample_rate: int, eq) -> np.ndarray:
@@ -896,7 +897,32 @@ class Engine:
         return engine
 
     def open(self, path: str | Path, mode: str = "replace") -> None:
+        if Path(path).suffix.lower() == project_io.SUFFIX:
+            if mode != "replace":
+                raise StudioError("Open a project on its own in replace mode.")
+            with Path(path).open("rb") as stream:
+                self.project = project_io.load_project(stream.read(project_io.MAX_BYTES + 1))
+            return
         open_into(self.project, path, mode)
+
+    @classmethod
+    def from_project(cls, data: bytes) -> Engine:
+        """Open a self-contained .raugen-audio file from bytes."""
+        return cls(project_io.load_project(data))
+
+    def to_project(self) -> bytes:
+        """Serialize the current edit and its referenced source audio."""
+        return project_io.dump_project(self.project)
+
+    def export_project(self, path: str | Path) -> Path:
+        """Write an editable project that can be reopened with from_path."""
+        dest = Path(path)
+        if dest.suffix.lower() != project_io.SUFFIX:
+            raise StudioError("Choose a .raugen-audio filename.")
+        data = self.to_project()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        return dest
 
     def close(self) -> None:
         close_project(self.project)
