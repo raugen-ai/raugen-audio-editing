@@ -252,3 +252,56 @@
     display: none;
   }
 }
+
+.audio-app .side .import-track {
+  margin: 9px 12px;
+  width: calc(100% - 24px);
+}
+.audio-app button.audio-track {
+  width: 100%;
+  display: block;
+  height: auto;
+  padding: 13px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+.audio-app button.audio-track:is(:hover, .selected),
+.audio-app .track-actions [aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.marker-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.marker-row input {
+  min-width: 0;
+  width: 100%;
+}
+.marker-row .item {
+  grid-column: 1/-1;
+}
+.marker-row input {
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  min-height: 30px;
+  padding: 6px 8px;
+  font-size: 11px;
+}
+.audio-app .effects-rack .field {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 7px;
+}
+.audio-app .effects-rack .field > span {
+  font-size: 11px;
+}

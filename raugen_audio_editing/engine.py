@@ -884,6 +884,12 @@ def close_project(project: Project) -> None:
     project._redo.clear()
 
 
+def _label(name: str) -> str:
+    if not isinstance(name, str) or not name.strip() or not name.isprintable() or len(name) > 128:
+        raise StudioError("Enter a name between 1 and 128 characters.")
+    return name.strip()
+
+
 class Engine:
     """Central audio engine used by the local studio and other packages."""
 
@@ -950,10 +956,15 @@ class Engine:
     def select_at(self, time: float) -> None:
         self.set_cursor(time)
         self.project.selection = None
-        clip = self.project.clip_at(self.project.cursor)
+        track = self.current_track()
+        clip = self.project.clip_at(self.project.cursor, track.id if track else None)
+        clip = clip or self.project.clip_at(self.project.cursor)
         self.project.selected_clip = clip.id if clip else None
 
     def set_effects(self, gain_db: float, fade_in: float, fade_out: float) -> None:
+        if not -180 <= gain_db <= 60 or not 0 <= fade_in <= 1_000_000 or not 0 <= fade_out <= 1_000_000:
+            raise StudioError("Use a gain between -180 and 60 dB and nonnegative fades.")
+        self.project.remember()
         self.project.effects.gain_db = gain_db
         self.project.effects.fade_in = fade_in
         self.project.effects.fade_out = fade_out
@@ -965,6 +976,9 @@ class Engine:
         clip = self.project.clip(self.project.selected_clip)
         if clip is None:
             return
+        if gain_db is not None and not -180 <= gain_db <= 60:
+            raise StudioError("Clip gain must be between -180 and 60 dB.")
+        self.project.remember()
         if gain_db is not None:
             clip.gain_db = gain_db
         if reverse is not None:
@@ -974,11 +988,40 @@ class Engine:
         clip = self.project.clip(self.project.selected_clip)
         if clip is None:
             raise StudioError("Select a clip to reverse.")
+        self.project.remember()
         clip.reverse = not clip.reverse
 
     def current_track(self):
         track = self.project.track_of(self.project.selected_clip)
         return track or (self.project.tracks[0] if self.project.tracks else None)
+
+    def select_track(self, track_id: str) -> None:
+        """Target the clip under the cursor on a track, or its first clip."""
+        track = next((item for item in self.project.tracks if item.id == track_id), None)
+        if not track or not track.clips:
+            raise StudioError("Choose a track with audio.")
+        clip = self.project.clip_at(self.project.cursor, track.id) or track.clips[0]
+        self.project.selected_clip = clip.id
+
+    def set_track(self, *, name: str | None = None, gain_db: float | None = None,
+                  pan: float | None = None) -> None:
+        """Edit the active track. Pan ranges from -1 (left) to 1 (right)."""
+        track = self.current_track()
+        if track is None:
+            raise StudioError("Choose a track first.")
+        if name is not None:
+            name = _label(name)
+        if gain_db is not None and not -180 <= gain_db <= 60:
+            raise StudioError("Track gain must be between -180 and 60 dB.")
+        if pan is not None and not -1 <= pan <= 1:
+            raise StudioError("Pan must be between -1 and 1.")
+        self.project.remember()
+        if name is not None:
+            track.name = name
+        if gain_db is not None:
+            track.gain_db = float(gain_db)
+        if pan is not None:
+            track.pan = float(pan)
 
     def set_eq(self, low_cut: float, low: float, mid: float, high: float) -> None:
         track = self.current_track()
@@ -991,12 +1034,14 @@ class Engine:
         preset = EQ_PRESETS.get(name)
         if track is None or preset is None:
             return
+        self.project.remember()
         track.eq = Eq(preset.low_cut, preset.low, preset.mid, preset.high)
 
     def set_compressor_preset(self, name: str) -> None:
         track = self.current_track()
         if track is None:
             return
+        self.project.remember()
         if name == "off":
             track.compressor = Compressor()
         elif name in COMPRESSOR_PRESETS:
@@ -1009,12 +1054,14 @@ class Engine:
         track = self.current_track()
         if track is None:
             return
+        self.project.remember()
         track.mute = not track.mute
 
     def toggle_solo(self) -> None:
         track = self.current_track()
         if track is None:
             return
+        self.project.remember()
         track.solo = not track.solo
 
     def selected_clip_id(self) -> str:
@@ -1062,6 +1109,23 @@ class Engine:
 
     def add_marker(self, name: str | None = None):
         return add_marker(self.project, name)
+
+    def rename_marker(self, marker_id: str, name: str) -> None:
+        marker = self._marker(marker_id)
+        name = _label(name)
+        self.project.remember()
+        marker.name = name
+
+    def delete_marker(self, marker_id: str) -> None:
+        marker = self._marker(marker_id)
+        self.project.remember()
+        self.project.markers.remove(marker)
+
+    def _marker(self, marker_id: str) -> Marker:
+        for marker in self.project.markers:
+            if marker.id == marker_id:
+                return marker
+        raise StudioError("Choose a marker or region first.")
 
     def add_region(self):
         return region_from_selection(self.project)

@@ -104,3 +104,31 @@ def test_project_is_a_single_replace_operation(audio):
     app.action({"op": "close"})
     assert app.open_files([saved])["has_audio"]
     assert app.mix_wav() == mix
+
+
+def test_track_and_region_controls(audio):
+    app = StudioApp()
+    original = app.open_files([(audio.name, audio.read_bytes())])
+    app.open_files([("second.wav", audio.read_bytes())], "track")
+    app.action({"op": "track", "name": "Room", "gain_db": -6, "pan": -1})
+    app.action({"op": "solo"})
+    mix = app.engine.render()
+    assert np.max(abs(mix[:, 1])) < 1e-7
+    assert 0.12 < np.max(abs(mix[:, 0])) < 0.13
+    app.action({"op": "select_at", "time": 0.5})
+    assert app.engine.current_track().name == "Room"
+    app.action({"op": "select_track", "id": original["tracks"][0]["id"]})
+    app.action({"op": "eq_preset", "name": "warm"})
+    assert app.state()["tracks"][0]["eq_preset"] == "warm"
+    app.action({"op": "undo"})
+    assert app.state()["tracks"][0]["eq_preset"] == "flat"
+    app.action({"op": "selection", "start": 0, "end": 0.1})
+    key = app.action({"op": "region"})["markers"][0]["id"]
+    app.action({"op": "rename_marker", "id": key, "name": "Intro"})
+    app.action({"op": "delete_marker", "id": key})
+    assert not app.state()["markers"]
+    app.action({"op": "undo"})
+    assert app.state()["markers"][0]["name"] == "Intro"
+    with pytest.raises(StudioError):
+        app.engine.set_track(name="Changed", pan=2)
+    assert app.engine.current_track().name == "Track 1"

@@ -19,7 +19,17 @@ import {
 const clipCount = (n: number) => (n === 1 ? "1 clip" : n + " clips");
 
 type Clip = { id: string; start: number; end: number; at: number; gain_db: number; reverse: boolean };
-type Track = { id: string; name: string; mute: boolean; solo: boolean; clips: Clip[] };
+type Track = {
+  gain_db: number;
+  pan: number;
+  eq_preset: string;
+  compressor_preset: string;
+  id: string;
+  name: string;
+  mute: boolean;
+  solo: boolean;
+  clips: Clip[];
+};
 type Marker = { id: string; time: number; name: string; end: number | null };
 type State = {
   file_name: string;
@@ -54,6 +64,37 @@ async function readError(response: Response) {
   } catch {
     return response.statusText;
   }
+}
+
+function CommitInput({
+  value,
+  commit,
+  label,
+  numeric = false,
+}: {
+  value: string;
+  commit: (value: string) => void;
+  label?: string;
+  numeric?: boolean;
+}) {
+  return (
+    <input
+      aria-label={label}
+      type={numeric ? "number" : "text"}
+      step={numeric ? "any" : undefined}
+      maxLength={128}
+      defaultValue={value}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") event.currentTarget.value = value;
+        if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
+      }}
+      onBlur={(event) => {
+        const next = event.target.value.trim();
+        event.target.value = value;
+        if (next && next !== value) commit(next);
+      }}
+    />
+  );
 }
 
 export default function Page() {
@@ -110,27 +151,46 @@ export default function Page() {
         "select_at",
         "marker",
         "region",
+        "select_track",
+        "rename_marker",
+        "delete_marker",
         "copy",
       ].includes(String(payload.op))
     )
       setMixVersion((value) => value + 1);
   }, []);
 
-  const upload = useCallback(async (files: FileList | File[], mode = "replace") => {
-    const body = new FormData();
-    Array.from(files).forEach((file) => body.append("file", file));
-    body.append("mode", mode);
-    const response = await fetch("/api/open", { method: "POST", body });
-    if (!response.ok) {
-      setError(await readError(response));
-      return;
-    }
-    setState(await response.json());
-    setMixVersion((value) => value + 1);
-    setPlaybackTime(0);
-  }, []);
+  const upload = useCallback(
+    async (files: FileList | File[], mode = "replace") => {
+      if (!files.length) return;
+      if (
+        mode === "replace" &&
+        state?.has_audio &&
+        !window.confirm("Replace this session? Save a project first to keep your edits.")
+      )
+        return;
+      setError("");
+      const body = new FormData();
+      Array.from(files).forEach((file) => body.append("file", file));
+      body.append("mode", mode);
+      const response = await fetch("/api/open", { method: "POST", body });
+      if (!response.ok) {
+        setError(await readError(response));
+        return;
+      }
+      const loaded: State = await response.json();
+      setState(loaded);
+      setPlaybackTime(loaded.cursor);
+      setSampleRate(loaded.sample_rate);
+      setChannels(loaded.channels);
+      setSelectionOnly(false);
+      setMixVersion((value) => value + 1);
+    },
+    [state?.has_audio],
+  );
 
   const download = useCallback(async (url: string, fallback: string) => {
+    setError("");
     const response = await fetch(url);
     if (!response.ok) {
       setError(await readError(response));
@@ -205,6 +265,11 @@ export default function Page() {
           const x = (marker.time / Math.max(state.duration, 0.001)) * width;
           ctx.fillStyle = "#12b886";
           ctx.fillRect(x, 0, 2, height);
+          if (marker.end != null) {
+            const end = (marker.end / Math.max(state.duration, 0.001)) * width;
+            ctx.fillRect(end - 2, 0, 2, height);
+            ctx.fillRect(x, 0, end - x, 3);
+          }
         });
       })
       .catch((err) => setError(String(err.message || err)));
@@ -219,6 +284,30 @@ export default function Page() {
     const box = canvas.getBoundingClientRect();
     return Math.max(0, Math.min(state.duration, ((event.clientX - box.left) / box.width) * state.duration));
   };
+
+  const openFile = useCallback((mode = "replace") => {
+    if (!openRef.current) return;
+    openRef.current.dataset.mode = mode;
+    openRef.current.click();
+  }, []);
+  const saveProject = useCallback(() => {
+    if (state?.has_audio)
+      void download("/api/project", state.file_name + ".raugen-audio").catch((err) => setError(err.message));
+  }, [state, download]);
+
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      const command = event.key.toLowerCase();
+      if (command !== "s" && command !== "o") return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (command === "s") saveProject();
+      else openFile();
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [openFile, saveProject]);
 
   const toggleRecord = async () => {
     if (recording) {
@@ -256,6 +345,10 @@ export default function Page() {
         </div>
       </div>
     );
+  const active =
+    state.tracks.find((track) => track.clips.some((clip) => clip.id === state.selected_clip)) ??
+    state.tracks[0];
+  const hasRegions = state.markers.some((marker) => marker.end != null);
   const exportAudio = (fmt = format) =>
     download(
       `/api/export?fmt=${fmt}&bitrate=${bitrate}&sample_rate=${sampleRate}&channels=${channels}&bit_depth=${bitDepth}&selection=${selectionOnly ? 1 : 0}`,
@@ -273,14 +366,16 @@ export default function Page() {
         badge="Au"
         documentName={state.has_audio ? state.file_name : "Untitled session"}
       >
-        <ToolButton
-          icon="open"
-          onClick={() => {
-            openRef.current?.setAttribute("data-mode", "replace");
-            openRef.current?.click();
-          }}
-        >
+        <ToolButton icon="open" onClick={() => openFile("replace")}>
           Open
+        </ToolButton>
+        <ToolButton
+          icon="save"
+          disabled={!state.has_audio}
+          onClick={saveProject}
+          title="Save editable project (Ctrl/⌘ S)"
+        >
+          Save project
         </ToolButton>
         <ExportMenu
           disabled={!state.has_audio}
@@ -296,20 +391,27 @@ export default function Page() {
         product="Audio"
         file={[
           {
-            label: "Open audio or video…",
+            label: "Open media or project…",
+            shortcut: "Ctrl O",
             icon: "open",
-            onSelect: () => {
-              openRef.current?.setAttribute("data-mode", "replace");
-              openRef.current?.click();
-            },
+            onSelect: () => openFile("replace"),
+          },
+          {
+            label: "Save project",
+            icon: "save",
+            shortcut: "Ctrl S",
+            disabled: !state.has_audio,
+            onSelect: saveProject,
+          },
+          {
+            label: "Open as new track…",
+            icon: "audio",
+            onSelect: () => openFile("track"),
           },
           {
             label: "Append audio…",
             icon: "plus",
-            onSelect: () => {
-              openRef.current?.setAttribute("data-mode", "append");
-              openRef.current?.click();
-            },
+            onSelect: () => openFile("append"),
           },
           {
             label: "Export audio…",
@@ -324,7 +426,8 @@ export default function Page() {
             icon: "close",
             disabled: !state.has_audio,
             onSelect: () => {
-              void act({ op: "close" });
+              if (window.confirm("Close this session? Save a project first to keep your edits."))
+                void act({ op: "close" });
             },
           },
         ]}
@@ -385,31 +488,13 @@ export default function Page() {
       </RibbonTabs>
       <div className="toolbar" aria-label="Audio commands">
         <ToolGroup label="Session">
-          <ToolButton
-            icon="open"
-            onClick={() => {
-              openRef.current?.setAttribute("data-mode", "replace");
-              openRef.current?.click();
-            }}
-          >
+          <ToolButton icon="open" onClick={() => openFile("replace")}>
             Open
           </ToolButton>
-          <ToolButton
-            icon="plus"
-            onClick={() => {
-              openRef.current?.setAttribute("data-mode", "insert");
-              openRef.current?.click();
-            }}
-          >
+          <ToolButton icon="plus" onClick={() => openFile("insert")}>
             Insert
           </ToolButton>
-          <ToolButton
-            icon="audio"
-            onClick={() => {
-              openRef.current?.setAttribute("data-mode", "append");
-              openRef.current?.click();
-            }}
-          >
+          <ToolButton icon="audio" onClick={() => openFile("append")}>
             Append
           </ToolButton>
         </ToolGroup>
@@ -456,7 +541,7 @@ export default function Page() {
             </ToolButton>
             <ToolButton
               icon="export"
-              disabled={!state.markers.length}
+              disabled={!hasRegions}
               onClick={() => download(`/api/regions?fmt=${format}`, "regions.zip")}
             >
               Export regions
@@ -497,21 +582,28 @@ export default function Page() {
         </nav>
         <aside className="side" aria-label="Audio session">
           <PanelHeading count={state.tracks.length}>Tracks</PanelHeading>
+          <ToolButton icon="plus" className="import-track" onClick={() => openFile("track")}>
+            Import track
+          </ToolButton>
           {state.tracks.map((track, index) => (
-            <div
+            <button
+              type="button"
+              aria-pressed={active?.id === track.id}
+              disabled={!track.clips.length}
+              onClick={() => act({ op: "select_track", id: track.id })}
               key={track.id}
-              className={`audio-track ${track.clips.some((clip) => clip.id === state.selected_clip) ? "selected" : ""}`}
+              className={`audio-track ${active?.id === track.id ? "selected" : ""}`}
             >
-              <div className="track-title">
+              <span className="track-title">
                 <span className="track-number">{index + 1}</span>
                 <Icon name="audio" size={14} />
                 <span>{track.name}</span>
-              </div>
-              <div className="track-details">
+              </span>
+              <span className="track-details">
                 <span>{clipCount(track.clips.length)}</span>
                 <span>{track.mute ? "Muted" : track.solo ? "Solo" : "In mix"}</span>
-              </div>
-            </div>
+              </span>
+            </button>
           ))}
           {!state.tracks.length && (
             <div className="panel-empty">
@@ -612,10 +704,10 @@ export default function Page() {
             ) : (
               <EmptyState
                 icon="audio"
-                title="Open audio or video"
+                title="Open media or a project"
                 description="Drop a file here or use the microphone below to start recording."
                 formats="WAV · MP3 · FLAC · M4A · OGG · Audio & video"
-                onOpen={() => openRef.current?.click()}
+                onOpen={() => openFile()}
               />
             )}
           </div>
@@ -650,6 +742,9 @@ export default function Page() {
             ref={audioRef}
             src={state.has_audio ? `/api/mix.wav?v=${mixVersion}` : undefined}
             preload="metadata"
+            onLoadedMetadata={(event) => {
+              event.currentTarget.currentTime = Math.min(state.cursor, state.duration);
+            }}
             onTimeUpdate={() => setPlaybackTime(audioRef.current?.currentTime || 0)}
             onEmptied={() => {
               setPlaying(false);
@@ -667,54 +762,122 @@ export default function Page() {
           <PanelHeading>
             {tab === "edit" ? "Effects rack" : tab === "export" ? "Export settings" : "Markers & regions"}
           </PanelHeading>
-          <div className="panel-body">
+          <div className={tab === "edit" ? "panel-body effects-rack" : "panel-body"}>
             {tab === "edit" ? (
               <>
+                {active && (
+                  <>
+                    <label className="field">
+                      <span>Active track</span>
+                      <select
+                        value={active.id}
+                        onChange={(event) => act({ op: "select_track", id: event.target.value })}
+                      >
+                        {state.tracks.map((t) => (
+                          <option key={t.id} value={t.id} disabled={!t.clips.length}>
+                            {t.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field">
+                      <span>Track name</span>
+                      <CommitInput
+                        key={active.id + ":" + active.name}
+                        value={active.name}
+                        commit={(name) => act({ op: "track", name })}
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Track gain (dB)</span>
+                      <CommitInput
+                        numeric
+                        key={active.id + ":" + active.gain_db}
+                        value={String(active.gain_db)}
+                        commit={(value) => act({ op: "track", gain_db: Number(value) })}
+                      />
+                    </label>
+                    {state.channels === 2 && (
+                      <label className="field">
+                        <span>Pan (−1 to 1)</span>
+                        <CommitInput
+                          numeric
+                          key={active.id + ":" + active.pan}
+                          value={String(active.pan)}
+                          commit={(value) => act({ op: "track", pan: Number(value) })}
+                        />
+                      </label>
+                    )}
+                    <label className="field">
+                      <span>EQ</span>
+                      <select
+                        value={active?.eq_preset ?? "flat"}
+                        onChange={(event) => act({ op: "eq_preset", name: event.target.value })}
+                      >
+                        {active?.eq_preset === "custom" && (
+                          <option disabled value="custom">
+                            Custom
+                          </option>
+                        )}
+                        {state.eq_presets.map((item) => (
+                          <option key={item}>{item}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field">
+                      <span>Compressor</span>
+                      <select
+                        value={active?.compressor_preset ?? "off"}
+                        onChange={(event) => act({ op: "compressor", name: event.target.value })}
+                      >
+                        {active?.compressor_preset === "custom" && (
+                          <option disabled value="custom">
+                            Custom
+                          </option>
+                        )}
+                        {state.compressor_presets.map((item) => (
+                          <option key={item}>{item}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="row track-actions">
+                      <button aria-pressed={active.mute} onClick={() => act({ op: "mute" })}>
+                        Mute
+                      </button>
+                      <button aria-pressed={active.solo} onClick={() => act({ op: "solo" })}>
+                        Solo
+                      </button>
+                      <button disabled={state.tracks.length < 2} onClick={() => act({ op: "remove_track" })}>
+                        Remove track
+                      </button>
+                    </div>
+                  </>
+                )}
                 <label className="field">
-                  <span>Volume (dB)</span>
-                  <input
-                    type="number"
-                    value={state.effects.gain_db}
-                    onChange={(event) =>
-                      act({
-                        op: "effects",
-                        gain_db: Number(event.target.value),
-                        fade_in: state.effects.fade_in,
-                        fade_out: state.effects.fade_out,
-                      })
-                    }
+                  <span>Master gain (dB)</span>
+                  <CommitInput
+                    numeric
+                    key={state.effects.gain_db}
+                    value={String(state.effects.gain_db)}
+                    commit={(value) => act({ op: "effects", ...state.effects, gain_db: Number(value) })}
                   />
                 </label>
                 <label className="field">
                   <span>Fade in</span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={state.effects.fade_in}
-                    onChange={(event) =>
-                      act({
-                        op: "effects",
-                        gain_db: state.effects.gain_db,
-                        fade_in: Number(event.target.value),
-                        fade_out: state.effects.fade_out,
-                      })
-                    }
+                  <CommitInput
+                    numeric
+                    key={state.effects.fade_in}
+                    value={String(state.effects.fade_in)}
+                    commit={(value) => act({ op: "effects", ...state.effects, fade_in: Number(value) })}
                   />
                 </label>
                 <label className="field">
                   <span>Fade out</span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={state.effects.fade_out}
-                    onChange={(event) =>
-                      act({
-                        op: "effects",
-                        gain_db: state.effects.gain_db,
-                        fade_in: state.effects.fade_in,
-                        fade_out: Number(event.target.value),
-                      })
-                    }
+                  <CommitInput
+                    numeric
+                    key={state.effects.fade_out}
+                    value={String(state.effects.fade_out)}
+                    commit={(value) => act({ op: "effects", ...state.effects, fade_out: Number(value) })}
                   />
                 </label>
                 <div className="row">
@@ -728,10 +891,11 @@ export default function Page() {
                 {state.clip ? (
                   <label className="field">
                     <span>Clip volume (dB)</span>
-                    <input
-                      type="number"
-                      value={state.clip.gain_db}
-                      onChange={(event) => act({ op: "clip", gain_db: Number(event.target.value) })}
+                    <CommitInput
+                      numeric
+                      key={state.clip.gain_db}
+                      value={String(state.clip.gain_db)}
+                      commit={(value) => act({ op: "clip", ...state.clip, gain_db: Number(value) })}
                     />
                   </label>
                 ) : null}
@@ -750,34 +914,6 @@ export default function Page() {
                   <button onClick={() => act({ op: "effect", kind: "loudness", target: -16 })}>
                     Set loudness
                   </button>
-                </div>
-                <label className="field">
-                  <span>EQ</span>
-                  <select
-                    defaultValue="flat"
-                    onChange={(event) => act({ op: "eq_preset", name: event.target.value })}
-                  >
-                    {state.eq_presets.map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  <span>Compressor</span>
-                  <select
-                    defaultValue="off"
-                    onChange={(event) => act({ op: "compressor", name: event.target.value })}
-                  >
-                    {state.compressor_presets.map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </select>
-                </label>
-                <div className="row">
-                  <button onClick={() => act({ op: "add_track" })}>Add track</button>
-                  <button onClick={() => act({ op: "mute" })}>Mute</button>
-                  <button onClick={() => act({ op: "solo" })}>Solo</button>
-                  <button onClick={() => act({ op: "remove_track" })}>Remove track</button>
                 </div>
               </>
             ) : null}
@@ -808,7 +944,7 @@ export default function Page() {
                 <label className="field">
                   <span>Sample rate</span>
                   <select value={sampleRate} onChange={(event) => setSampleRate(Number(event.target.value))}>
-                    {state.sample_rates.map((item) => (
+                    {Array.from(new Set([state.sample_rate, ...state.sample_rates])).map((item) => (
                       <option key={item} value={item}>
                         {item}
                       </option>
@@ -842,7 +978,10 @@ export default function Page() {
                     onChange={(event) => setSelectionOnly(event.target.checked)}
                   />
                 </label>
-                <button onClick={() => download(`/api/regions?fmt=${format}`, "regions.zip")}>
+                <button
+                  disabled={!hasRegions}
+                  onClick={() => download(`/api/regions?fmt=${format}`, "regions.zip")}
+                >
                   Export regions
                 </button>
               </>
@@ -856,17 +995,29 @@ export default function Page() {
                   </button>
                 </div>
                 {state.markers.map((marker) => (
-                  <button
-                    key={marker.id}
-                    className="item"
-                    onClick={() => {
-                      if (audioRef.current) audioRef.current.currentTime = marker.time;
-                      act({ op: "cursor", time: marker.time });
-                    }}
-                  >
-                    {marker.name} · {marker.time.toFixed(2)}s
-                    {marker.end != null ? `–${marker.end.toFixed(2)}s` : ""}
-                  </button>
+                  <div key={marker.id} className="marker-row">
+                    <CommitInput
+                      label={`Rename ` + marker.name}
+                      key={marker.name}
+                      value={marker.name}
+                      commit={(name) => act({ op: "rename_marker", id: marker.id, name })}
+                    />
+                    <ToolButton
+                      icon="trash"
+                      aria-label={`Delete ` + marker.name}
+                      onClick={() => act({ op: "delete_marker", id: marker.id })}
+                    />
+                    <button
+                      className="item"
+                      onClick={() => {
+                        if (audioRef.current) audioRef.current.currentTime = marker.time;
+                        act({ op: "cursor", time: marker.time });
+                      }}
+                    >
+                      <Icon name="marker" size={13} /> {marker.time.toFixed(2)}s
+                      {marker.end != null ? `–${marker.end.toFixed(2)}s` : ""}
+                    </button>
+                  </div>
                 ))}
               </>
             ) : null}
@@ -886,11 +1037,13 @@ export default function Page() {
         ref={openRef}
         hidden
         type="file"
-        accept=".mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.wma,.webm,.aif,.aiff,.caf,.mp4,.m4v,.mov,.mkv,.avi,.wmv,.flv"
+        accept=".raugen-audio,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.wma,.webm,.aif,.aiff,.caf,.mp4,.m4v,.mov,.mkv,.avi,.wmv,.flv"
         onChange={(event) => {
           const mode = openRef.current?.getAttribute("data-mode") || "replace";
           openRef.current?.setAttribute("data-mode", "replace");
-          if (event.target.files) upload(event.target.files, mode);
+          if (event.target.files)
+            void upload(Array.from(event.target.files), mode).catch((err) => setError(err.message));
+          event.target.value = "";
         }}
       />
       <input

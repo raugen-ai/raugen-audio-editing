@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "next dev --webpack -H 127.0.0.1 -p 3014",
     "build": "next build --webpack && node scripts/package-static.mjs",
+    "test:browser": "node scripts/browser.cjs",
     "typecheck": "tsc --noEmit"
   },
   "engines": {
@@ -21,6 +22,7 @@
     "@types/node": "22.20.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "playwright": "^1.66.1",
     "typescript": "5.9.3"
   }
 }

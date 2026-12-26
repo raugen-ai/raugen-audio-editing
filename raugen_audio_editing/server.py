@@ -107,6 +107,13 @@ class StudioApp:
                     "id": track.id,
                     "name": track.name,
                     "mute": track.mute,
+                    "gain_db": track.gain_db,
+                    "pan": track.pan,
+                    "eq_preset": next((k for k, v in EQ_PRESETS.items() if v == track.eq), "custom"),
+                    "compressor_preset": next(
+                        (k for k, v in COMPRESSOR_PRESETS.items() if v == track.compressor),
+                        "custom" if track.compressor.on else "off",
+                    ),
                     "solo": track.solo,
                     "eq": {
                         "low_cut": track.eq.low_cut,
@@ -245,6 +252,14 @@ class StudioApp:
             engine.delete_clip()
         elif op == "silence":
             engine.insert_silence(float(payload.get("seconds") or 1))
+        elif op == "select_track":
+            engine.select_track(payload.get("id"))
+        elif op == "track":
+            engine.set_track(name=payload.get("name"), gain_db=payload.get("gain_db"), pan=payload.get("pan"))
+        elif op == "rename_marker":
+            engine.rename_marker(payload.get("id"), payload.get("name"))
+        elif op == "delete_marker":
+            engine.delete_marker(payload.get("id"))
         elif op == "marker":
             engine.add_marker(payload.get("name"))
         elif op == "region":
@@ -312,18 +327,34 @@ class StudioApp:
 
 
 def make_handler(app: StudioApp, port: int, web: Path):
-    addresses = {f"127.0.0.1:{port}", f"localhost:{port}"}
-
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
             return
 
         def _host_ok(self) -> bool:
+            bound = port or self.server.server_port
+            addresses = {f"127.0.0.1:{bound}", f"localhost:{bound}"}
             hosts = self.headers.get_all("Host", [])
             return len(hosts) == 1 and hosts[0].lower() in addresses
 
         def _send(self, status: int, body: bytes, mime: str, filename: str | None = None) -> None:
+            # Browsers use byte ranges to seek within the waveform preview.
+            preview = mime == "audio/wav" and not filename
+            size = len(body)
+            match = re.fullmatch(r"bytes=(\d{0,18})-(\d{0,18})", self.headers.get("Range", ""))
+            if preview and match and any(match.groups()):
+                first, last = match.groups()
+                start = int(first) if first else max(0, size - int(last))
+                end = min(size - 1, int(last)) if last and first else size - 1
+                status = 206 if start <= end else 416
+                body = body[start:end + 1]
             self.send_response(status)
+            if preview:
+                self.send_header("Accept-Ranges", "bytes")
+                if status == 206:
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                elif status == 416:
+                    self.send_header("Content-Range", f"bytes */{size}")
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
@@ -349,7 +380,7 @@ def make_handler(app: StudioApp, port: int, web: Path):
             query = parse_qs(parsed.query)
             try:
                 if path == "/api/app":
-                    return self._send(200, _json({"product": PRODUCT, "port": port}), "application/json; charset=utf-8")
+                    return self._send(200, _json({"product": PRODUCT, "port": port or self.server.server_port}), "application/json; charset=utf-8")
                 if path == "/api/state":
                     with app.lock:
                         return self._send(200, _json(app.state()), "application/json; charset=utf-8")

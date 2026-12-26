@@ -378,7 +378,10 @@ export function MenuBar({
           <Icon name="shield" size={18} />
           <div>
             <strong>Local by design</strong>
-            <p>Files are processed on this device. Export your work to keep a file copy.</p>
+            <p>
+              Files are processed on this device. Save a project to keep editing or export the mix to share
+              it.
+            </p>
           </div>
         </div>
         <button className="primary" onClick={() => setAbout(false)}>
