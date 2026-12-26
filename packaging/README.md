@@ -39,4 +39,5 @@ Open `python3 run.py` and check that the new toolbar and status bar appear. Deco
 1. On Windows and Linux the build checks the unpacked artifact for the builder’s home and checkout paths. To repeat the Linux check, run `.venv/bin/python packaging/build_privacy.py dist/release/raugen-audio-editing-linux`.
 2. Launch the artifact on its target system. On Linux run `chmod +x dist/release/raugen-audio-editing-linux` followed by `./dist/release/raugen-audio-editing-linux`.
 3. Follow [Export a passage without trimming the recording](../docs/DESKTOP.md) with a disposable input. Check that the downloaded file opens correctly. Switch themes and restore the side panels from **View**.
-4. Verify that the [screenshots](../docs/ui/README.md) match the packaged interface. Building locally does not publish a release.
+4. Import a second track and change the EQ. Save a project, restart the packaged studio and reopen the download. Confirm both tracks, the selected EQ and the cursor, then play the mix.
+5. Verify that the [screenshots](../docs/ui/README.md) match the packaged interface. Building locally does not publish a release.

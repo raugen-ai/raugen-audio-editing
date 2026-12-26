@@ -4,9 +4,15 @@ These screenshots show the bundled studio in dark mode at 1440 × 900. [Open the
 
 ## Edit & effects
 
-An audio selection with its time range, playback controls, tracks and effects rack.
+The Dialogue track is selected. Its EQ and compressor presets appear alongside the master controls. The transport has returned to the saved cursor at 2.40 seconds.
 
 ![An audio selection with its time range, playback controls, tracks and effects rack](studio.png)
+
+## Markers & regions
+
+The marker jumps to the first question. The named region sets both boundaries for a separate export.
+
+![A time marker and a named export region](markers.png)
 
 ## Convert & export
 

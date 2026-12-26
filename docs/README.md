@@ -5,6 +5,9 @@ Cut an interview into excerpts, join takes or extract a soundtrack from video. D
 | Goal | Where to start |
 | --- | --- |
 | Launch from a checkout | [Installation and development](../README.md#run-locally) |
+| Move a project between computers | [Save and reopen a project](DESKTOP.md#save-and-reopen-a-project) |
+| Layer recordings and set gain or pan | [Balance the tracks](DESKTOP.md#balance-the-tracks) |
+| Integrate project bytes into another application | [Python project example](LIBRARY.md#exchange-editable-projects) |
 | Export a passage without trimming the recording | [Studio guide](DESKTOP.md) |
 | Find a control in the dark workspace | [Screenshot gallery](ui/README.md) |
 | Export a selection and the full mix | [Python examples and API](LIBRARY.md) |

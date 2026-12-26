@@ -23,6 +23,38 @@ audio.export_audio("mix.wav", "wav", sample_rate=48000, bit_depth=24)
 
 Use `trim()` before export if later edits should operate on just that passage. Set a nonempty range before using `selection_only=True`. Without a valid selection the exporter can write the full mix.
 
+## Exchange editable projects
+
+An application can store an editable project as bytes. The following example uses the same input file twice to illustrate parallel tracks. Use separate recordings for an actual mix.
+
+```python
+from raugen_audio_editing import Engine
+
+editor = Engine.from_path("clip.wav")
+editor.set_track(name="Dialogue")
+editor.set_eq_preset("warm")
+editor.open("clip.wav", mode="track")
+editor.set_track(name="Second take", gain_db=-12, pan=0.25)
+editor.set_cursor(0.25)
+editor.split()
+editor.add_marker("Pickup")
+editor.set_selection(0.5, 1.5)
+region = editor.add_region()
+editor.rename_marker(region.id, "Answer")
+
+payload = editor.to_project()
+session = Engine.from_project(payload)
+session.select_track(session.project.tracks[0].id)
+session.set_compressor_preset("voice")
+path = session.export_project("session.raugen-audio")
+reopened = Engine.from_path(path)
+reopened.export_regions("answers", "wav")
+```
+
+Use `editor.open(path)` to replace the active project after validation. A project cannot be appended, inserted or imported as a track. To mix two projects, export one to WAV and import that WAV with `mode="track"`. Catch `StudioError` when opening invalid projects.
+
+The [version 1 format](../raugen_audio_editing/project_io.py) is an uncompressed ZIP containing `project.json` and interleaved little-endian float32 buffers at the project rate and channel count. Each referenced source appears once, even across multiple clips. The archive contains whole referenced recordings. See [project limits and privacy](DESKTOP.md#save-and-reopen-a-project). Reopening starts with empty undo, redo and clipboard state.
+
 ## Inspect duration and convert to FLAC
 
 ```python
@@ -43,6 +75,11 @@ The table lists public imports and selected methods. See the [engine](../raugen_
 | --- | --- |
 | `Engine` | Central audio engine. Owns the project and exposes open, edit, mix, and export |
 | `Engine.from_path(path, mode="replace")` | Open a file and return an engine |
+| `Engine.from_project(data)` and `engine.to_project()` | Read and write a self-contained project in memory |
+| `engine.export_project(path)` | Write a `.raugen-audio` file and return its path |
+| `engine.select_track(track_id)` | Select the clip at the cursor on that track, falling back to its first clip |
+| `engine.set_track(name=..., gain_db=..., pan=...)` | Change any subset of the selected track’s properties. Pan applies to stereo mixes |
+| `engine.rename_marker(id, name)` and `engine.delete_marker(id)` | Edit point markers or regions using their IDs |
 | `convert_file(source, dest, fmt=None)` | Convert an audio or video file and return the written path |
 | `decode_file(path)` | Return `(samples, sample_rate)` for an audio or video file |
 | `read_wav(path)` | Return `(samples, sample_rate)` for a WAV file |
