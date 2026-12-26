@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { ThemeToggle, useTheme } from "./theme";
 
 type Clip = { id: string; start: number; end: number; at: number; gain_db: number; reverse: boolean };
 type Track = { id: string; name: string; mute: boolean; solo: boolean; clips: Clip[] };
@@ -58,6 +59,7 @@ export default function Page() {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const dragStart = useRef<number | null>(null);
+  const theme = useTheme();
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/state");
@@ -126,15 +128,15 @@ export default function Page() {
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = theme === "light" ? "#ffffff" : "#181b24";
         ctx.fillRect(0, 0, width, height);
         if (state.selection) {
-          ctx.fillStyle = "#edf1ff";
+          ctx.fillStyle = theme === "light" ? "#edf1ff" : "#243056";
           const x1 = (state.selection.start / state.duration) * width;
           const x2 = (state.selection.end / state.duration) * width;
           ctx.fillRect(x1, 0, Math.max(1, x2 - x1), height);
         }
-        ctx.strokeStyle = "#3b5bdb";
+        ctx.strokeStyle = theme === "light" ? "#3b5bdb" : "#7b93ff";
         ctx.beginPath();
         peaks.forEach((peak, index) => {
           const x = (index / Math.max(1, peaks.length - 1)) * width;
@@ -159,7 +161,7 @@ export default function Page() {
     return () => {
       cancelled = true;
     };
-  }, [state]);
+  }, [state, theme]);
 
   const timeAt = (event: MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -201,7 +203,10 @@ export default function Page() {
     <div className="app">
       <header className="header">
         <div className="brand"><span className="mark">A</span> raugen-audio-editing</div>
-        <div className="local">Local · this device</div>
+        <div className="header-end">
+          <ThemeToggle />
+          <div className="local">Local · this device</div>
+        </div>
       </header>
       <div className="toolbar">
         <button className="primary" onClick={() => openRef.current?.click()}>Open</button>

@@ -16,6 +16,8 @@ The workspace has three areas:
 | Waveform | The mix, the cursor, the selection, and markers |
 | Inspector | Edit, Export, and Markers |
 
+The studio opens in dark mode. Use **Light** or **Dark** in the header to switch, and the choice stays on this device.
+
 The status bar shows the file name, length, sample rate, channels, and the selection length.
 
 ## Open a file
