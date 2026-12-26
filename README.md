@@ -1,5 +1,7 @@
 # Raugen Audio Editing
 
+**Edit recordings on a waveform and export the full mix or individual excerpts.**
+
 Cut an interview into excerpts, join takes or extract a soundtrack from video. Drag across the waveform to select a passage, listen to the mix and export one file or a ZIP of marked regions.
 
 [Studio guide](docs/DESKTOP.md) · [Python API](docs/LIBRARY.md) · [Screenshots](docs/ui/README.md) · [Build a desktop package](packaging/README.md)
