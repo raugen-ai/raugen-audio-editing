@@ -122,3 +122,18 @@ The table lists public imports and selected methods. See the [engine](../raugen_
 ALAC is written as `.m4a`. Pass `fmt="alac"` when the destination name alone would be read as AAC.
 
 [Studio guide](DESKTOP.md) · [Documentation index](README.md)
+
+## Arrange clips on the timeline
+
+`move_clip` takes an absolute time in seconds. Omit the track identifier to move within the same track. Moving keeps source boundaries and processing intact. `clip_peaks` returns the peak magnitude per bucket, independent of where you place the clip.
+
+```python
+from raugen_audio_editing import Engine
+
+editor = Engine.from_path('clip.wav')
+clip = editor.project.tracks[0].clips[0]
+editor.add_track()
+editor.move_clip(clip.id, 0.25, editor.project.tracks[-1].id)
+assert len(editor.clip_peaks(clip.id, 128)) == 128
+editor.undo()
+```

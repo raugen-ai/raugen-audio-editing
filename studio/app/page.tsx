@@ -97,6 +97,135 @@ function CommitInput({
   );
 }
 
+function ClipLanes({
+  state,
+  version,
+  act,
+}: {
+  state: State;
+  version: number;
+  act: (payload: Record<string, unknown>) => Promise<void>;
+}) {
+  const [waves, setWaves] = useState<Record<string, number[]>>({});
+  const [error, setError] = useState(false);
+  const [drag, setDrag] = useState<{ id: string; x: number; at: number; track: string } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    setError(false);
+    fetch("/api/clip-peaks?v=" + version, { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw Error();
+        return res.json();
+      })
+      .then(setWaves)
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      });
+    return () => controller.abort();
+  }, [version]);
+  const duration = Math.max(0.001, state.duration);
+  return (
+    <section aria-label="Clip timeline" className="clip-timeline">
+      <div className="clip-instructions">
+        {error ? "Could not load clip waveforms." : "Drag clips to move · ← → 10 ms · Shift 100 ms"}
+      </div>
+      {state.tracks.map((track, i) => {
+        const ends: number[] = [];
+        const clips = [...track.clips]
+          .sort((a, b) => a.at - b.at)
+          .map((c) => {
+            let row = ends.findIndex((end) => end <= c.at);
+            if (row < 0) row = ends.length;
+            ends[row] = c.at + c.end - c.start;
+            return { c, row };
+          });
+        return (
+          <div
+            key={track.id}
+            data-lane={track.id}
+            className="clip-lane"
+            data-target={drag?.track === track.id}
+          >
+            <div className="lane-name">
+              {i + 1} · {track.name} {track.mute ? " · Muted" : ""}
+            </div>
+            <div className="clip-strip" style={{ height: Math.max(1, ends.length) * 48 }}>
+              {clips.map(({ c, row }, j) => {
+                const moving = drag?.id === c.id;
+                const at = moving ? drag.at : c.at;
+                const label = track.name + " clip " + (j + 1) + " at " + at.toFixed(3) + " s";
+                const wave = waves[c.id] ?? [];
+                const move = (time: number, to = track.id) =>
+                  void act({ op: "move_clip", id: c.id, at: Math.max(0, time), track: to });
+                return (
+                  <button
+                    key={c.id}
+                    className="timeline-clip"
+                    title={label}
+                    aria-label={label}
+                    aria-pressed={state.selected_clip === c.id}
+                    style={{
+                      top: row * 48,
+                      left: (100 * at) / duration + "%",
+                      width: (100 * (c.end - c.start)) / duration + "%",
+                    }}
+                    onPointerDown={(e) => {
+                      if (!e.isPrimary || e.button !== 0) return;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDrag({ id: c.id, at: c.at, x: e.clientX, track: track.id });
+                    }}
+                    onPointerMove={(e) => {
+                      if (!moving || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                      const target =
+                        document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-lane]")
+                          ?.dataset.lane ?? track.id;
+                      const delta =
+                        ((e.clientX - drag.x) / e.currentTarget.parentElement!.clientWidth) * duration;
+                      setDrag({
+                        ...drag,
+                        at: Math.max(0, Math.min(duration - 0.001, c.at + delta)),
+                        track: target,
+                      });
+                    }}
+                    onPointerUp={() => {
+                      if (!moving) return;
+                      setDrag(null);
+                      if (Math.abs(at - c.at) < 0.0001 && drag.track === track.id)
+                        void act({ op: "select_clip", id: c.id });
+                      else move(at, drag.track);
+                    }}
+                    onLostPointerCapture={() => setDrag(null)}
+                    onClick={(e) => {
+                      if (e.detail === 0) void act({ op: "select_clip", id: c.id });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        move(c.at + (e.shiftKey ? 0.1 : 0.01) * (e.key === "ArrowLeft" ? -1 : 1));
+                      }
+                    }}
+                  >
+                    <span>
+                      {at.toFixed(3)} s {c.reverse ? " · Reversed" : ""}
+                    </span>
+                    <svg viewBox="0 -1 256 2" preserveAspectRatio="none" aria-hidden="true">
+                      <path
+                        d={wave.map((v, k) => "M" + k + " " + -v + "V" + v).join(" ")}
+                        stroke="currentColor"
+                      />
+                    </svg>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 export default function Page() {
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState("");
@@ -141,7 +270,12 @@ export default function Page() {
       setError(await readError(response));
       return;
     }
-    setState(await response.json());
+    const next: State = await response.json();
+    setState(next);
+    if (payload.op === "select_clip") {
+      setPlaybackTime(next.cursor);
+      if (audioRef.current) audioRef.current.currentTime = next.cursor;
+    }
     if (
       ![
         "cursor",
@@ -149,6 +283,7 @@ export default function Page() {
         "clear_selection",
         "select_all",
         "select_at",
+        "select_clip",
         "marker",
         "region",
         "select_track",
@@ -688,6 +823,7 @@ export default function Page() {
                     style={{ left: `${(playbackTime / Math.max(state.duration, 0.001)) * 100}%` }}
                   />
                 </div>
+                <ClipLanes state={state} version={mixVersion} act={act} />
                 <div className="selection-info">
                   <span>
                     {state.selection

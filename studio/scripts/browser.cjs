@@ -178,6 +178,19 @@ with ZipFile(sys.argv[1]) as archive:
       400,
     );
     assert.deepEqual(await state(), reopened);
+    await p.setViewportSize({ width: 1440, height: 900 });
+    const clip = p.locator(".timeline-clip").first();
+    await clip.locator("path[d^=M]").waitFor({ state: "attached" });
+    const rect = await clip.boundingBox();
+    await p.mouse.move(rect.x + 10, rect.y + 20);
+    await p.mouse.down();
+    await p.mouse.move(rect.x + 65, rect.y + 20, { steps: 5 });
+    await operation(() => p.mouse.up());
+    const moved = await state();
+    assert(moved.tracks[0].clips[0].at > reopened.tracks[0].clips[0].at);
+    await shot("timeline");
+    await operation(() => clip.press("ArrowRight"));
+    assert((await state()).tracks[0].clips[0].at > moved.tracks[0].clips[0].at);
     assert.deepEqual(errors, []);
     console.log("PASS");
   } finally {

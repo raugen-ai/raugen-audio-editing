@@ -233,7 +233,69 @@
 }
 
 .audio-app .waveform {
-  height: clamp(190px, 43vh, 520px);
+  height: clamp(180px, 29vh, 380px);
+}
+.clip-timeline {
+  flex: none;
+  margin-top: 9px;
+}
+.clip-instructions,
+.lane-name {
+  color: var(--muted);
+  font-size: 11px;
+  padding: 5px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clip-lane[data-target="true"] .lane-name {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.clip-strip {
+  position: relative;
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 12.5%);
+  border-block: 1px solid var(--line);
+}
+.timeline-clip {
+  display: block;
+  position: absolute;
+  min-width: 6px;
+  height: 46px;
+  overflow: hidden;
+  padding: 0;
+  color: var(--app-color);
+  background: var(--app-color-soft);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  touch-action: none;
+  cursor: grab;
+  text-align: left;
+}
+.timeline-clip[aria-pressed="true"],
+.timeline-clip:focus-visible {
+  color: var(--accent);
+  background: var(--accent-soft);
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
+  z-index: 1;
+}
+.timeline-clip:active {
+  cursor: grabbing;
+  z-index: 2;
+}
+.timeline-clip span {
+  display: block;
+  padding: 0 5px;
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.timeline-clip svg {
+  width: 100%;
+  height: 27px;
+  display: block;
 }
 .audio-app .transport {
   overflow: auto;

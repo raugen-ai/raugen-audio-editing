@@ -19,3 +19,7 @@ The marker jumps to the first question. The named region sets both boundaries fo
 The same selection can be exported as one mix or a ZIP of individually aligned 24-bit tracks.
 
 ![The selected passage beside format, sample rate and channel settings](export.png)
+
+## Arrange clips on the timeline
+
+![Arrange clips on the timeline](timeline.png)

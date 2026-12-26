@@ -992,6 +992,44 @@ class Engine:
         if reverse is not None:
             clip.reverse = reverse
 
+    def select_clip(self, clip_id: str) -> None:
+        clip = self.project.clip(clip_id)
+        if clip is None:
+            raise StudioError("Choose an existing clip.")
+        self.project.selected_clip = clip.id
+        self.set_cursor(clip.at)
+
+    def move_clip(self, clip_id: str, at: float, track_id: str | None = None) -> None:
+        """Place a clip in seconds without trimming its source or shifting other clips."""
+        project = self.project
+        clip = project.clip(clip_id)
+        src = project.track_of(clip_id)
+        dst = src if track_id is None else next((t for t in project.tracks if t.id == track_id), None)
+        if clip is None or src is None or dst is None:
+            raise StudioError("Choose an existing clip and destination track.")
+        if (type(at) not in (int, float) or not 0 <= at <= 1_000_000
+                or (at + clip.length()) * project.sample_rate * project.channels * 4 > project_io.MAX_BYTES):
+            raise StudioError("Choose a nonnegative position within the timeline size limit.")
+        if src is not dst or at != clip.at:
+            project.remember()
+            if src is not dst:
+                src.clips.remove(clip)
+                dst.clips.append(clip)
+            clip.at = float(at)
+            dst.clips.sort(key=lambda c: c.at)
+            if project.selection:
+                span = project.selection.normalized()
+                project.selection = (Range(span.start, min(span.end, project.duration))
+                                     if span.start < project.duration else None)
+        self.select_clip(clip_id)
+
+    def clip_peaks(self, clip_id: str, buckets: int = 256):
+        """Clip waveform after clip fades, gain and reverse, before track processing."""
+        clip = self.project.clip(clip_id)
+        if clip is None or type(buckets) is not int or not 1 <= buckets <= 4096:
+            raise StudioError("Choose an existing clip and 1–4096 waveform buckets.")
+        return peaks(clip_samples(self.project, clip), buckets)
+
     def reverse_clip(self) -> None:
         clip = self.project.clip(self.project.selected_clip)
         if clip is None:

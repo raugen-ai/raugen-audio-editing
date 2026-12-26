@@ -28,6 +28,10 @@ Mix dialogue with a second recording, mark the passages you want to share and re
 
 In **Convert & export**, select **WAV** and choose a sample rate, channel layout and bit depth. Enable **Export selection only** to limit every track to the same excerpt. **Export tracks · ZIP** includes all tracks with clips, even muted ones. Unpack the WAVs and place them at the same starting position.
 
+## Arrange clips on the timeline
+
+Each track has its own waveform lane below the master mix. Drag a clip in time or onto another track. Use the arrow keys for precise timing and Undo to compare the edit.
+
 ## Run locally
 
 Use [Python 3.11 or later](https://www.python.org/downloads/), Git and a current browser on Windows, macOS or Linux. Decoding and conversion use FFmpeg from your PATH or the imageio-ffmpeg dependency. Recording needs a microphone and browser permission.

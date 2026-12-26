@@ -208,6 +208,10 @@ class StudioApp:
             engine.clear_selection()
         elif op == "select_all":
             engine.select_all()
+        elif op == "select_clip":
+            engine.select_clip(payload.get("id"))
+        elif op == "move_clip":
+            engine.move_clip(payload.get("id"), payload.get("at"), payload.get("track"))
         elif op == "select_at":
             engine.select_at(float(payload.get("time") or 0))
         elif op == "effects":
@@ -385,6 +389,11 @@ def make_handler(app: StudioApp, port: int, web: Path):
                 if path == "/api/state":
                     with app.lock:
                         return self._send(200, _json(app.state()), "application/json; charset=utf-8")
+                if path == "/api/clip-peaks":
+                    with app.lock:
+                        body = _json({c.id: app.engine.clip_peaks(c.id).round(4).tolist()
+                                      for track in app.engine.project.tracks for c in track.clips})
+                    return self._send(200, body, "application/json; charset=utf-8")
                 if path == "/api/peaks":
                     buckets = int((query.get("buckets") or ["1200"])[0])
                     with app.lock:
@@ -442,6 +451,9 @@ def make_handler(app: StudioApp, port: int, web: Path):
                         body = file_path.read_bytes()
                     return self._send(200, body, mime, file_path.name)
                 return self._static(path)
+            except (BrokenPipeError, ConnectionResetError):
+                # Browsers cancel in-flight playback when the user edits the mix.
+                return
             except StudioError as exc:
                 return self._error(400, str(exc))
             except Exception as exc:

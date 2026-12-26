@@ -97,3 +97,11 @@ Upload requests can contain up to 400 MB including overhead. Decoded audio can o
 Start `python3 run.py` from the checkout and leave the terminal open. If the browser does not appear, open [127.0.0.1:8774](http://127.0.0.1:8774/). To avoid a port conflict, start `python3 run.py --no-browser --port 8874` and visit [the alternate address](http://127.0.0.1:8874/). On Windows use `py -3` in place of `python3`.
 
 Tabs connected to one server share its working session. Use separate processes on different ports for independent projects. The server can write temporary copies to disk. Do not rely on closing a tab to remove them. Look in your browser’s download history for exports. Save your work before stopping the server with **Ctrl+C**.
+
+## Arrange clips on the timeline
+
+1. Open a recording and add another track. The master waveform shows the mix. Each clip shows its own gain, fades and playback direction before track effects.
+2. Click a clip to select it and seek to its start. Drag left or right to change its start time, or onto another lane to switch tracks. A clip can extend the timeline. Overlapping clips play together and appear in separate rows.
+3. With a clip focused, use Left or Right to nudge it by 10 ms. Hold Shift for 100 ms. Undo restores the previous placement. Save the project to preserve the editable layout.
+
+![Arrange clips on the timeline](ui/timeline.png)

@@ -169,3 +169,26 @@ def test_32_bit_pcm_positive_peak_keeps_sign(tmp_path):
     peak = np.array([1, -1], dtype=np.float32)
     data, _ = read_wav(write_wav(tmp_path / "peak.wav", peak, 44100, 32))
     np.testing.assert_allclose(data, peak)
+
+
+def test_move_clip_with_waveform(audio):
+    engine = Engine.from_path(audio)
+    original = engine.project.tracks[0]
+    clip = original.clips[0]
+    engine.add_track()
+    other = engine.project.tracks[-1]
+    before = engine.clip_peaks(clip.id, 40)
+    engine.move_clip(clip.id, 0.25, other.id)
+    assert engine.current_track() is other and engine.project.cursor == 0.25
+    assert clip.start == 0 and clip.end == 1 and clip.at == 0.25
+    np.testing.assert_array_equal(before, engine.clip_peaks(clip.id, 40))
+    assert np.all(engine.render()[:11025] == 0)
+    engine.to_project()
+    for value in (-1, float("inf"), float("nan"), 1000000, None):
+        with pytest.raises(StudioError):
+            engine.move_clip(clip.id, value)
+    with pytest.raises(StudioError):
+        engine.move_clip(clip.id, 0, "missing")
+    engine.undo()
+    assert engine.project.track_of(clip.id).id == original.id
+    assert engine.project.clip(clip.id).at == 0
