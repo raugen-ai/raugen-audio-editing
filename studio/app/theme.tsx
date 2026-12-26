@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Icon } from "./icons";
 
 export const THEME_KEY = "raugen-theme";
 
@@ -32,14 +33,20 @@ export function ThemeToggle() {
     <button
       type="button"
       className="theme-toggle"
+      aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
       onClick={() => {
         const next = theme === "dark" ? "light" : "dark";
-        localStorage.setItem(THEME_KEY, next);
+        try {
+          localStorage.setItem(THEME_KEY, next);
+        } catch {
+          /* Theme still works when storage is unavailable. */
+        }
         applyTheme(next);
         window.dispatchEvent(new Event("raugen-theme"));
       }}
     >
-      {theme === "dark" ? "Light" : "Dark"}
+      <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
     </button>
   );
 }
