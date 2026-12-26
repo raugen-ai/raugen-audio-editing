@@ -1,64 +1,21 @@
-# raugen-audio-editing
+# Raugen Audio Editing
 
-raugen-audio-editing is a local audio studio for Windows, macOS, and Linux. Open audio or video, trim and join clips, fade and change volume, record from the microphone, and export WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, or ALAC. The studio opens in your browser and keeps files on this device. The same package can also be imported from another Python program.
+Cut an interview into excerpts, join takes or extract a soundtrack from video. Drag across the waveform to select a passage, listen to the mix and export one file or a ZIP of marked regions.
 
-The online audio studio is [Audio Editing Studio](https://raugen.com/ai-studio/audio-editing-studio) on raugen.com.
+[Studio guide](docs/DESKTOP.md) · [Python API](docs/LIBRARY.md) · [Screenshots](docs/ui/README.md) · [Build a desktop package](packaging/README.md)
 
-![raugen-audio-editing with a waveform, a selected region, and the Edit panel](docs/ui/studio.png)
+![An audio selection with its time range, playback controls, tracks and effects rack](docs/ui/studio.png)
 
-## Get the studio
+## Export a passage without trimming the recording
 
-Start raugen-audio-editing from this repository, or build a desktop package with the [packaging guide](packaging/README.md). A packaged build includes Python and FFmpeg, so it opens and converts files without a separate install of those tools. The local studio opens in your browser. Files stay on this device.
+1. Choose **Open** and select an audio file or a video with an audio track.
+2. Drag across the waveform. Check the start, end and duration directly below it.
+3. Choose **Convert & export**. In the right panel choose **WAV** and enable **Export selection only**.
+4. Click **Export WAV** on the toolbar. Play the download and confirm it contains the intended passage. Clear the checkbox before exporting the full mix.
 
-Speech-to-text and text-to-speech are on the online Audio Editing Studio.
+## Run locally
 
-## Features
-
-- Open audio, or pull the audio track out of a video
-- Record from the microphone
-- Play the mix
-- Trim, cut, copy, paste, and delete a selection
-- Join files at the cursor or at the end
-- Split, reverse, duplicate, and arrange clips on more than one track
-- Change volume, normalize, and fade in or out
-- Reduce noise, shorten pauses, change speed, and set loudness
-- Apply track EQ and compression
-- Add markers and export regions
-- Convert to WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, or ALAC
-
-See the [user guide](docs/DESKTOP.md) for the workspace and step-by-step tasks.
-
-## Supported files
-
-| Kind | Formats |
-| --- | --- |
-| Audio | `.mp3` `.wav` `.ogg` `.oga` `.m4a` `.aac` `.flac` `.opus` `.wma` `.webm` `.aif` `.aiff` `.caf` |
-| Video | `.mp4` `.m4v` `.mov` `.mkv` `.webm` `.avi` `.wmv` `.flv` |
-| Export | `.wav` `.mp3` `.flac` `.aac` `.m4a` `.ogg` `.opus` `.wma` |
-
-ALAC is written as `.m4a`.
-
-## Requirements
-
-- Windows, macOS, or Linux
-- Python 3.11 or later, when running from source or using the library
-- A browser, when running the studio from source
-- No separate Python or FFmpeg install for a packaged desktop build
-- A microphone, when recording
-
-## Start the studio
-
-Install [Python 3.11 or later](https://www.python.org/downloads/), then clone the repository and start the studio. The first start creates a local environment, installs the package, and opens [http://127.0.0.1:8774/](http://127.0.0.1:8774/). Later starts reuse that environment.
-
-Windows: double-click `run.bat`, or:
-
-```powershell
-git clone https://github.com/raugen-ai/raugen-audio-editing.git
-cd raugen-audio-editing
-py -3 run.py
-```
-
-macOS: double-click `run.command`, or:
+Use [Python 3.11 or later](https://www.python.org/downloads/), Git and a current browser on Windows, macOS or Linux. Decoding and conversion use FFmpeg from your PATH or the imageio-ffmpeg dependency. Recording needs a microphone and browser permission.
 
 ```bash
 git clone https://github.com/raugen-ai/raugen-audio-editing.git
@@ -66,34 +23,23 @@ cd raugen-audio-editing
 python3 run.py
 ```
 
-Linux:
+On Windows, use `py -3 run.py` for the last command or double-click `run.bat`. On macOS you can also open `run.command`.
 
-```bash
-git clone https://github.com/raugen-ai/raugen-audio-editing.git
-cd raugen-audio-editing
-make run
-```
+The launcher creates `.venv` and installs missing dependencies on first use. Allow network access for setup. It opens [127.0.0.1:8774](http://127.0.0.1:8774/) and serves the bundled interface from your computer. Keep the terminal open while you work. Export your files before stopping the server with **Ctrl+C**.
 
-Use `--no-browser` on a headless host, or `--port 8874` for another port. `make test` runs the test suite. `make package` builds the desktop package for the current system.
+## Files and formats
 
-Without cloning the repository:
+| Source or destination | Formats |
+| --- | --- |
+| Audio input | MP3, WAV, OGG, OGA, M4A, AAC, FLAC, Opus, WMA, WebM, AIF, AIFF, CAF |
+| Video input, audio stream only | MP4, M4V, MOV, MKV, WebM, AVI, WMV, FLV |
+| Audio output | WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, ALAC in M4A |
 
-```bash
-pip install git+https://github.com/raugen-ai/raugen-audio-editing.git
-python -m raugen_audio_editing
-```
+Upload requests can contain up to 400 MB including overhead. Decoded audio can occupy much more memory than the source. Codec availability depends on the FFmpeg build. The local editor has no transcription or speech synthesis tools.
 
-On Windows, use `py -3 -m pip install git+https://github.com/raugen-ai/raugen-audio-editing.git` and `py -3 -m raugen_audio_editing`.
+## Use the Python library
 
-## Use from Python
-
-Install the package in the environment that will import it:
-
-```bash
-pip install git+https://github.com/raugen-ai/raugen-audio-editing.git
-```
-
-The import name is `raugen_audio_editing`. Importing the library does not start the studio.
+Keep the second from 0.5 to 1.5 seconds in a copy of `clip.wav`. Use an input at least two seconds long.
 
 ```python
 from raugen_audio_editing import Engine
@@ -101,23 +47,28 @@ from raugen_audio_editing import Engine
 audio = Engine.from_path("clip.wav")
 audio.set_selection(0.5, 1.5)
 audio.trim()
-audio.export_audio("trimmed.mp3", "mp3")
+audio.export_audio("excerpt.wav", "wav")
 ```
 
-The [library guide](docs/LIBRARY.md) lists the engine and every public function, including trim, mix, and export.
+See the [library guide](docs/LIBRARY.md) for installation, additional examples and the API reference.
 
-## Build a desktop package
+## Develop and test
 
-The [packaging guide](packaging/README.md) builds `raugen-audio-editing.exe`, `raugen-audio-editing-linux`, and the two Mac disk images. Each package includes the studio, Python, and FFmpeg.
+From the repository root, run `make test` on macOS or Linux. With an activated Python environment on any platform, use the following commands.
 
-## Documentation
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest -q
+```
 
-- [Documentation index](docs/README.md) — all raugen-audio-editing documents
-- [User guide](docs/DESKTOP.md) — workspace, editing, effects, and export
-- [Python library](docs/LIBRARY.md) — install, examples, and the public API
-- [Screenshots](docs/ui/README.md) — sample view of the studio
-- [Packaging](packaging/README.md) — build the Windows, macOS, and Linux packages
+The [React interface](studio/app) runs on Next.js. To work on it, install Node.js 22.13 or later and use npm from the repository root.
 
-## License
+```bash
+npm ci --prefix studio
+npm run typecheck --prefix studio
+npm run build --prefix studio
+```
 
-Apache-2.0. See [LICENSE](LICENSE).
+For live editing, keep `python3 run.py --no-browser` running and start `npm run dev --prefix studio` in a second terminal. The [development server](http://127.0.0.1:3014/) forwards API calls to port 8774. The production build replaces [raugen_audio_editing/web](raugen_audio_editing/web) with the static interface. Test that build through `run.py` and commit the generated assets with the source changes.
+
+[All documentation](docs/README.md) · [Apache 2.0 license](LICENSE) · Online studio · [Audio Editing Studio](https://raugen.com/ai-studio/audio-editing-studio)

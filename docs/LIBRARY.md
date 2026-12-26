@@ -1,47 +1,43 @@
-# Use raugen-audio-editing from Python
+# Raugen Audio Editing for Python
 
-Install the package, then import `raugen_audio_editing`. The distribution name is `raugen-audio-editing`. The import name uses an underscore because a hyphen is not valid in a Python module name.
-
-```bash
-pip install git+https://github.com/raugen-ai/raugen-audio-editing.git
-```
-
-From a local checkout:
+Use `raugen_audio_editing` to run the same engine from a script without opening a browser. Install with Git and Python 3.11 or later in an activated virtual environment.
 
 ```bash
-make setup
+python -m pip install git+https://github.com/raugen-ai/raugen-audio-editing.git
 ```
 
-Then import the package with `.venv/bin/python`.
+For a checkout, use `python -m pip install -e .` in the repository root instead. Run the examples from a writable directory. Use distinct output names to preserve your originals.
 
-Importing the package does not start the studio.
+## Export a selection and the full mix
 
-The local studio and other packages use the same `Engine`. Create one engine, open audio into it, trim a selection, and export.
+Use a `clip.wav` at least two seconds long. The engine takes times in seconds. A selection limits the first export while keeping the full project available for the next one.
 
 ```python
 from raugen_audio_editing import Engine
 
 audio = Engine.from_path("clip.wav")
 audio.set_selection(0.5, 1.5)
-audio.trim()
-audio.export_audio("trimmed.mp3", "mp3")
+audio.export_audio("excerpt.wav", "wav", selection_only=True)
+audio.export_audio("mix.wav", "wav", sample_rate=48000, bit_depth=24)
 ```
 
-Convert or decode a file without keeping a project:
+Use `trim()` before export if later edits should operate on just that passage. Set a nonempty range before using `selection_only=True`. Without a valid selection the exporter can write the full mix.
+
+## Inspect duration and convert to FLAC
 
 ```python
 from raugen_audio_editing import convert_file, decode_file
 
-samples, sample_rate = decode_file("clip.mp3")
-print(sample_rate, samples.shape)
-convert_file("clip.mp3", "clip.wav")
+samples, rate = decode_file("clip.wav")
+print(f"{len(samples) / rate:.2f} seconds at {rate} Hz")
+convert_file("clip.wav", "archive.flac")
 ```
 
-The earlier function API still works. Project functions take a `Project`.
+Use `convert_file` to transcode a source without applying the current project’s edits. Pass `fmt="alac"` for Apple Lossless because the `.m4a` extension alone is ambiguous. For scripts processing many recordings, handle `StudioError` per file and check the FFmpeg installation when decoding fails. The module functions that take a `Project` can use `audio.project`.
 
-`convert_file` accepts the same audio and video files as the studio. Failures raise `StudioError`.
+## API reference
 
-## API
+The table lists public imports and selected methods. See the [engine](../raugen_audio_editing/engine.py) for implementation details and [tests](../tests) for more examples.
 
 | Name | What it does |
 | --- | --- |
@@ -62,7 +58,9 @@ The earlier function API still works. Project functions take a `Project`.
 | `export_regions(project, folder, fmt="wav")` | Export marked regions and return the written paths |
 | `AUDIO_EXTS` | Audio file extensions the library can open |
 | `VIDEO_EXTS` | Video file extensions the library can open for their audio track |
-| `TARGET_FORMATS` | Export format names: `mp3`, `wav`, `flac`, `aac`, `m4a`, `ogg`, `opus`, `wma`, `alac` |
+| `TARGET_FORMATS` | Export formats include `mp3`, `wav`, `flac`, `aac`, `m4a`, `ogg`, `opus`, `wma`, `alac` |
 | `StudioError` | Raised when a file cannot be opened, edited, or written |
 
 ALAC is written as `.m4a`. Pass `fmt="alac"` when the destination name alone would be read as AAC.
+
+[Studio guide](DESKTOP.md) · [Documentation index](README.md)

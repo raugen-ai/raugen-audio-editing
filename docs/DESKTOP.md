@@ -1,91 +1,61 @@
-# raugen-audio-editing user guide
+# Using Raugen Audio Editing
 
-This guide describes the raugen-audio-editing workspace and the tasks you can complete in the studio.
+[Install and launch](../README.md#run-locally) · [Screenshot gallery](ui/README.md) · [Python API](LIBRARY.md)
 
-![raugen-audio-editing with a waveform, a selected region, and the Edit panel](ui/studio.png)
+## Export a passage without trimming the recording
 
-## Workspace
+1. Choose **Open** and select an audio file or a video with an audio track.
+2. Drag across the waveform. Check the start, end and duration directly below it.
+3. Choose **Convert & export**. In the right panel choose **WAV** and enable **Export selection only**.
+4. Click **Export WAV** on the toolbar. Play the download and confirm it contains the intended passage. Clear the checkbox before exporting the full mix.
 
-Start the studio from the repository root. On Windows, double-click `run.bat` or run `py -3 run.py`. On macOS, double-click `run.command` or run `python3 run.py`. On Linux, run `make run` or `python3 run.py`. It opens at [http://127.0.0.1:8774/](http://127.0.0.1:8774/).
+![An audio selection with its time range, playback controls, tracks and effects rack](ui/studio.png)
 
-The workspace has three areas:
+## Navigate the workspace
 
-| Area | Purpose |
+Use **File** for opening and exporting work, **Edit** for changes and **View** for panel visibility and full screen. **Help** opens the studio information. Press **Escape** to dismiss an open menu.
+
+The tabs above the toolbar group commands by task. Use **View → Hide side panels** for more space and **View → Show side panels** to restore them. The studio starts in dark mode. The theme button in the header switches between light and dark and remembers your choice when browser storage is available.
+
+The left panel shows tracks, clip counts and session information. The transport below the waveform controls playback and recording. The status bar shows the session file, duration, sample rate and channel count. Check the export settings separately when delivering a different rate or channel layout.
+
+## Record and assemble takes
+
+**Open** replaces the session. **Append** joins a file to the end. To insert a take between existing passages, click the waveform to position the cursor, then choose **Insert**.
+
+Use the microphone button below the waveform, allow access and speak. Click it again to stop. A recording starts a new session when empty and appends to existing audio otherwise. If recording fails, check the site’s microphone permission and the input selected by your operating system.
+
+## Edit a passage
+
+Click to move the playhead or drag to create a range. **Play** and **Pause** audition the mix. On **Edit & effects**, use **Trim** to keep only the selection, **Delete** to remove it, or **Cut**, **Copy** and **Paste** to move material. Use **Split** at a clip boundary you want to create.
+
+In the **Effects rack**, adjust gain and fades or choose **Normalize**. Select a clip for clip volume, duplication or reversal. Listen before and after using **Reduce noise**, **Shorten pauses**, **Speed 1.1x**, EQ or compression. Use **Undo** if a change clips a word or alters a pause you wanted to keep.
+
+## Deliver separate regions
+
+1. Set the output format under **Convert & export**.
+2. Drag across the first passage. Under **Markers & regions**, click **Selection to region**. The inspector also offers **Region from selection**.
+3. Repeat for each excerpt. Click an entry to jump to its start.
+4. Click **Export regions** and unpack the ZIP. A marker created with **Add marker** has only a start time and is excluded from the archive.
+
+## Choose encoding settings
+
+Use the header for quick WAV, MP3 or FLAC downloads. The **Convert & export** panel includes sample rate, channel layout, bitrate for supported encoders and bit depth for WAV. WAV or FLAC works well as a master. MP3 is useful for a smaller listening copy.
+
+**Convert file** asks for a source and transcodes that file. Use the toolbar’s **Export** command for your edits. The downloaded mix contains rendered audio. Keep the original takes if you may need to reconstruct the project.
+
+## Files and limits
+
+| Source or destination | Formats |
 | --- | --- |
-| Toolbar | Open, insert, add at end, record, play, undo, redo, trim, cut, copy, paste, delete, split, marker, convert, and export |
-| Waveform | The mix, the cursor, the selection, and markers |
-| Inspector | Edit, Export, and Markers |
+| Audio input | MP3, WAV, OGG, OGA, M4A, AAC, FLAC, Opus, WMA, WebM, AIF, AIFF, CAF |
+| Video input, audio stream only | MP4, M4V, MOV, MKV, WebM, AVI, WMV, FLV |
+| Audio output | WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, ALAC in M4A |
 
-The studio opens in dark mode. Use **Light** or **Dark** in the header to switch, and the choice stays on this device.
+Upload requests can contain up to 400 MB including overhead. Decoded audio can occupy much more memory than the source. Codec availability depends on the FFmpeg build. The local editor has no transcription or speech synthesis tools.
 
-The status bar shows the file name, length, sample rate, channels, and the selection length.
+## Running a local session
 
-## Open a file
+Start `python3 run.py` from the checkout and leave the terminal open. If the browser does not appear, open [127.0.0.1:8774](http://127.0.0.1:8774/). To avoid a port conflict, start `python3 run.py --no-browser --port 8874` and visit [the alternate address](http://127.0.0.1:8874/). On Windows use `py -3` in place of `python3`.
 
-1. Click **Open**, or drop a file on the waveform.
-2. A video file opens as its audio track.
-3. **Insert** places another file at the cursor.
-4. **Add at end** joins a file after the current mix.
-
-**Record** starts a recording from the microphone. Choose **Stop** to finish. The recording is added to the project.
-
-## Select and edit
-
-Drag on the waveform to select a part. Click to move the cursor.
-
-- **Trim** keeps only the selection.
-- **Delete** removes the selection and closes the gap.
-- **Cut**, **Copy**, and **Paste** move a selection. Paste inserts at the cursor.
-
-**Undo** and **Redo** are on the toolbar.
-
-## Clips and tracks
-
-- **Split** cuts the clip at the cursor.
-- **Clip selection** makes the selected part its own clip.
-- **Duplicate clip** places a copy after the clip.
-- **Reverse clip** plays the clip backwards.
-- The Edit panel can change clip volume and insert silence at the cursor.
-
-**Add track** adds a track. Mute, solo, and remove are on the Edit panel. Overlapping clips on different tracks play together.
-
-## Volume, fades, and cleanup
-
-On the Edit panel:
-
-- Volume, Fade in, and Fade out change the whole mix.
-- **Normalize** sets the loudest peak to −1 dB.
-- **Reset** restores volume and fades.
-- **Reduce noise**, **Shorten pauses**, **Speed 1.1x**, and **Set loudness** change the selected clip.
-- Track EQ presets include Flat, Voice, Warm, Bass, Bright, Rumble, and Telephone.
-- The compressor presets are Gentle, Voice, Music, and Heavy.
-
-## Markers
-
-- **Marker** adds a marker at the cursor.
-- **Region from selection** makes a region from the selection.
-- The Markers tab lists markers. Click one to move the cursor there.
-- **Export regions** writes each region as its own file.
-
-## Export and convert
-
-1. Open the **Export** tab.
-2. Choose WAV, MP3, FLAC, AAC, M4A, OGG, Opus, WMA, or ALAC.
-3. Set bitrate, sample rate, and channels when the format uses them. WAV can be 16-bit, 24-bit, or 32-bit.
-4. Check **Export selection only** to write just the selected part.
-5. Click **Export**.
-
-**Convert file** writes one file in the chosen format and leaves the original unchanged.
-
-Opus is always 48 kHz. ALAC is saved as `.m4a`. Conversion runs on this device.
-
-## Speech tools
-
-Speech-to-text and text-to-speech are on the online [Audio Editing Studio](https://raugen.com/ai-studio/audio-editing-studio).
-
-## Related documents
-
-- [Product overview](../README.md)
-- [Screenshots](ui/README.md)
-- [Packaging](../packaging/README.md)
-- [Python library](LIBRARY.md)
+Tabs connected to one server share its working session. Use separate processes on different ports for independent projects. The server can write temporary copies to disk. Do not rely on closing a tab to remove them. Look in your browser’s download history for exports. Save your work before stopping the server with **Ctrl+C**.

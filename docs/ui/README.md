@@ -1,9 +1,15 @@
-# raugen-audio-editing screenshots
+# Raugen Audio Editing workspace
 
-This image shows raugen-audio-editing with a waveform, a selected region, a marker, and the Edit panel.
+These screenshots show the bundled studio in dark mode at 1440 × 900. [Open the studio guide](../DESKTOP.md) for step-by-step instructions.
 
-| Screenshot | View |
-| --- | --- |
-| [studio.png](studio.png) | Browser studio with the waveform, selection, and Edit controls |
+## Edit & effects
 
-The user guide uses this view to describe the studio. See [Using raugen-audio-editing](../DESKTOP.md).
+An audio selection with its time range, playback controls, tracks and effects rack.
+
+![An audio selection with its time range, playback controls, tracks and effects rack](studio.png)
+
+## Convert & export
+
+The selected passage beside format, sample rate and channel settings.
+
+![The selected passage beside format, sample rate and channel settings](export.png)
