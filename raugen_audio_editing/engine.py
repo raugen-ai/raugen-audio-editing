@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import tempfile
 import wave
+from zipfile import ZIP_DEFLATED, ZipFile
 from pathlib import Path
 
 import numpy as np
@@ -196,7 +198,7 @@ def write_wav(path: Path, samples: np.ndarray, sample_rate: int, bit_depth: int 
             handle.writeframes(packed.tobytes())
         elif bit_depth == 32:
             handle.setsampwidth(4)
-            ints = np.clip(np.round(clipped * 2147483647.0), -2147483648, 2147483647).astype("<i4")
+            ints = np.clip(np.round(clipped.astype(np.float64) * 2147483647.0), -2147483648, 2147483647).astype("<i4")
             handle.writeframes(ints.tobytes())
         else:
             handle.setsampwidth(2)
@@ -315,14 +317,18 @@ def apply_compressor(samples: np.ndarray, sample_rate: int, compressor) -> np.nd
     return processed.astype(np.float32)
 
 
-def render(project: Project) -> np.ndarray:
+def render(project: Project, *, isolated: Track | None = None) -> np.ndarray:
+    """Render the mix, or one aligned track before the master gain and fades."""
     if not project.has_audio:
         return np.zeros((0, project.channels), dtype=np.float32)
     frames = max(1, int(round(project.duration * project.sample_rate)))
     mix = np.zeros((frames, project.channels), dtype=np.float32)
     solo = any(track.solo for track in project.tracks)
     for track in project.tracks:
-        if track.mute or (solo and not track.solo):
+        if isolated is not None:
+            if track is not isolated:
+                continue
+        elif track.mute or (solo and not track.solo):
             continue
         track_buf = np.zeros_like(mix)
         for clip in track.clips:
@@ -355,6 +361,8 @@ def render(project: Project) -> np.ndarray:
             right = np.sin((pan + 1.0) * np.pi / 4.0)
             track_buf[:, 0] *= left
             track_buf[:, 1] *= right
+        if isolated is not None:
+            return track_buf
         mix += track_buf
     if project.effects.gain_db:
         mix *= db_to_gain(project.effects.gain_db)
@@ -1145,6 +1153,45 @@ class Engine:
 
     def export_audio(self, path: str | Path, fmt: str, **options):
         return export_audio(self.project, path, fmt, **options)
+
+    def write_stems(self, destination, *, selection_only: bool = False, bit_depth: int = 24,
+                    sample_rate: int | None = None, channels: int | None = None) -> None:
+        """Archive one aligned WAV per populated track, ignoring mute and solo."""
+        project = self.project
+        if not project.has_audio:
+            raise StudioError("Open audio first.")
+        if type(bit_depth) is not int or bit_depth not in WAV_BIT_DEPTHS:
+            raise StudioError("Choose 16, 24 or 32 bits for WAV output.")
+        rate = project.sample_rate if sample_rate is None else sample_rate
+        count = project.channels if channels is None else channels
+        if type(rate) is not int or rate not in (*SAMPLE_RATES, project.sample_rate):
+            raise StudioError("Use the original rate, 44100 or 48000 Hz.")
+        if type(count) is not int or count not in (1, 2):
+            raise StudioError("Choose mono or stereo.")
+        first, last = 0, round(project.duration * project.sample_rate)
+        if selection_only:
+            if not project.selection or not project.selection.length:
+                raise StudioError("Select an excerpt before exporting tracks.")
+            span = selection_or_all(project)
+            first, last = round(span.start * project.sample_rate), round(span.end * project.sample_rate)
+        if last <= first:
+            raise StudioError("The export range contains no samples.")
+        with tempfile.TemporaryDirectory(prefix="raugen-stems-") as folder, ZipFile(
+            destination, "w", compression=ZIP_DEFLATED, compresslevel=2
+        ) as archive:
+            for index, track in enumerate(project.tracks, 1):
+                if not track.clips:
+                    continue
+                label = re.sub(r"[^\w .-]", "_", track.name)[:48].strip(" .") or "Track"
+                data = render(project, isolated=track)[first:last]
+                data = resample(as_stereo(data, count), project.sample_rate, rate)
+                wav = write_wav(Path(folder) / "stem.wav", data, rate, bit_depth)
+                archive.write(wav, f"{index:02d} - {label}.wav")
+
+    def export_stems(self, path: str | Path, **options) -> Path:
+        target = Path(path)
+        self.write_stems(target, **options)
+        return target
 
     def export_regions(self, folder: str | Path, fmt: str = "wav"):
         return export_regions(self.project, folder, fmt)

@@ -16,6 +16,6 @@ The marker jumps to the first question. The named region sets both boundaries fo
 
 ## Convert & export
 
-The selected passage beside format, sample rate and channel settings.
+The same selection can be exported as one mix or a ZIP of individually aligned 24-bit tracks.
 
 ![The selected passage beside format, sample rate and channel settings](export.png)

@@ -978,6 +978,26 @@ export default function Page() {
                     onChange={(event) => setSelectionOnly(event.target.checked)}
                   />
                 </label>
+                {format === "wav" && (
+                  <div className="stem-export">
+                    <ToolButton
+                      icon="export"
+                      disabled={!state.has_audio || (selectionOnly && !state.selection?.length)}
+                      onClick={() =>
+                        download(
+                          `/api/stems?bit_depth=${bitDepth}&sample_rate=${sampleRate}&channels=${channels}&selection=${selectionOnly ? 1 : 0}`,
+                          "tracks.zip",
+                        )
+                      }
+                    >
+                      Export tracks · ZIP
+                    </ToolButton>
+                    <p>
+                      One aligned WAV per track with clips, including muted tracks. Master gain and fades are
+                      excluded.
+                    </p>
+                  </div>
+                )}
                 <button
                   disabled={!hasRegions}
                   onClick={() => download(`/api/regions?fmt=${format}`, "regions.zip")}

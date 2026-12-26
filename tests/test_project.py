@@ -132,3 +132,40 @@ def test_track_and_region_controls(audio):
     with pytest.raises(StudioError):
         app.engine.set_track(name="Changed", pan=2)
     assert app.engine.current_track().name == "Track 1"
+
+
+def test_stems_align_and_ignore_master_solo_and_mute(audio, tmp_path):
+    import wave
+
+    editor = Engine.from_path(audio)
+    editor.set_track(name="Take")
+    editor.toggle_solo()
+    editor.open(audio, "track")
+    editor.set_track(name="Take", gain_db=-6)
+    editor.toggle_mute()
+    editor.project.tracks[1].clips[0].at = 0.5
+    editor.set_effects(-90, 1, 1)
+    editor.add_track()
+    editor.set_selection(0.25, 0.75)
+    original = editor.project.snapshot()
+    output = editor.export_stems(tmp_path / "tracks.zip", channels=2, bit_depth=24, selection_only=True)
+    with ZipFile(output) as archive:
+        assert archive.namelist() == ["01 - Take.wav", "02 - Take.wav"]
+        with wave.open(BytesIO(archive.read("02 - Take.wav"))) as stem:
+            assert (stem.getnframes(), stem.getsampwidth(), stem.getnchannels()) == (22050, 3, 2)
+            assert not any(stem.readframes(11025))
+            assert any(stem.readframes(11025))
+    assert editor.project.snapshot() == original
+    editor.clear_selection()
+    with pytest.raises(StudioError):
+        editor.write_stems(BytesIO(), selection_only=True)
+    with pytest.raises(StudioError):
+        editor.write_stems(BytesIO(), bit_depth=8)
+
+
+def test_32_bit_pcm_positive_peak_keeps_sign(tmp_path):
+    from raugen_audio_editing import read_wav
+
+    peak = np.array([1, -1], dtype=np.float32)
+    data, _ = read_wav(write_wav(tmp_path / "peak.wav", peak, 44100, 32))
+    np.testing.assert_allclose(data, peak)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import mimetypes
 import re
+import shutil
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -411,6 +412,29 @@ def make_handler(app: StudioApp, port: int, web: Path):
                         file_path, mime = app.export_file(fmt, options)
                         body = file_path.read_bytes()
                     return self._send(200, body, mime, file_path.name)
+                if path == "/api/stems":
+                    try:
+                        options = {
+                            "bit_depth": int(query.get("bit_depth", ["24"])[0]),
+                            "selection_only": query.get("selection") == ["1"],
+                            "sample_rate": int(query["sample_rate"][0]) if "sample_rate" in query else None,
+                            "channels": int(query["channels"][0]) if "channels" in query else None,
+                        }
+                    except ValueError as exc:
+                        raise StudioError("Invalid WAV settings.") from exc
+                    with tempfile.SpooledTemporaryFile(max_size=8_000_000) as archive:
+                        with app.lock:
+                            app.engine.write_stems(archive, **options)
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/zip")
+                        self.send_header("Content-Length", str(archive.tell()))
+                        self.send_header("Content-Disposition", 'attachment; filename="tracks.zip"')
+                        self.send_header("Cache-Control", "no-store")
+                        self.end_headers()
+                        if self.command != "HEAD":
+                            archive.seek(0)
+                            shutil.copyfileobj(archive, self.wfile)
+                    return
                 if path == "/api/regions":
                     fmt = (query.get("fmt") or ["wav"])[0]
                     with app.lock:

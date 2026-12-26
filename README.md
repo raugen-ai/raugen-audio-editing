@@ -24,6 +24,10 @@ Mix dialogue with a second recording, mark the passages you want to share and re
 3. Choose **Convert & export**. In the right panel choose **WAV** and enable **Export selection only**.
 4. Click **Export WAV** on the toolbar. Play the download and confirm it contains the intended passage. Clear the checkbox before exporting the full mix.
 
+## Send tracks to another editor
+
+In **Convert & export**, select **WAV** and choose a sample rate, channel layout and bit depth. Enable **Export selection only** to limit every track to the same excerpt. **Export tracks · ZIP** includes all tracks with clips, even muted ones. Unpack the WAVs and place them at the same starting position.
+
 ## Run locally
 
 Use [Python 3.11 or later](https://www.python.org/downloads/), Git and a current browser on Windows, macOS or Linux. Decoding and conversion use FFmpeg from your PATH or the imageio-ffmpeg dependency. Recording needs a microphone and browser permission.

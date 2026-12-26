@@ -66,6 +66,16 @@ In the **Effects rack**, adjust gain and fades or choose **Normalize**. Select a
 
 ![Named marker and region beside the selection](ui/markers.png)
 
+## Deliver aligned tracks
+
+1. In **Convert & export**, set the format to **WAV**. Pick the sample rate, channels and bit depth. Choose 24 bits for a handoff to another editor.
+2. To export a passage, drag across the waveform and enable **Export selection only**. Clear the checkbox to use the full timeline.
+3. Choose **Export tracks · ZIP**. Unpack the numbered files and line them up at the same time in the destination project.
+
+Each WAV includes the clip edits, track gain, pan, EQ and compression. The editor leaves out master gain and master fades. The files share the same duration, including silence before or after clips. Empty tracks are skipped.
+
+**Muted and soloed tracks** are exported independently, regardless of what you heard during playback. Review the contents before sharing. Choose **Export WAV** to share just the audible mix.
+
 ## Choose encoding settings
 
 Use the header for quick WAV, MP3 or FLAC downloads. The **Convert & export** panel includes sample rate, channel layout, bitrate for supported encoders and bit depth for WAV. WAV or FLAC works well as a master. MP3 is useful for a smaller listening copy.

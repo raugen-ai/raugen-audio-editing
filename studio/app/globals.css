@@ -305,3 +305,21 @@
 .audio-app .effects-rack .field > span {
   font-size: 11px;
 }
+.stem-export {
+  margin: 14px 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+.stem-export button {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 3px;
+  padding: 7px 10px;
+  font-size: 11px;
+}
+.stem-export p {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}

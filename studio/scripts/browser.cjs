@@ -142,7 +142,28 @@ write_wav(Path(sys.argv[1]), np.column_stack((signal, signal)), 44100)
     await shot("studio");
     await tab("Convert & export");
     await field("Export selection only").check();
+    await p.getByRole("combobox", { name: "WAV bit depth" }).selectOption("24");
     await shot("export");
+    const tracks = await save(() => act("Export tracks · ZIP"), "tracks.zip");
+    execFileSync(
+      python,
+      [
+        "-c",
+        `
+import sys, wave
+from io import BytesIO
+from zipfile import ZipFile
+with ZipFile(sys.argv[1]) as archive:
+    assert archive.namelist() == ["01 - Dialogue.wav", "02 - Room tone.wav"]
+    for entry in archive.namelist():
+        with wave.open(BytesIO(archive.read(entry))) as audio:
+            assert audio.getsampwidth()==3 and abs(audio.getnframes()/44100-float(sys.argv[2]))<0.0001
+`,
+        tracks,
+        String(original.selection.length),
+      ],
+      { cwd: root },
+    );
     const excerpt = await save(() => act("Export WAV"), "excerpt.wav");
     assert(fs.statSync(excerpt).size < before.length);
     await tab("Edit & effects");

@@ -55,6 +55,27 @@ Use `editor.open(path)` to replace the active project after validation. A projec
 
 The [version 1 format](../raugen_audio_editing/project_io.py) is an uncompressed ZIP containing `project.json` and interleaved little-endian float32 buffers at the project rate and channel count. Each referenced source appears once, even across multiple clips. The archive contains whole referenced recordings. See [project limits and privacy](DESKTOP.md#save-and-reopen-a-project). Reopening starts with empty undo, redo and clipboard state.
 
+## Write aligned tracks to a ZIP
+
+This example exports a half-second range at 48 kHz. Each track starts at the same frame. Use the original sample rate and channel count by omitting `sample_rate` and `channels`.
+
+```python
+from io import BytesIO
+from zipfile import ZipFile
+from raugen_audio_editing import Engine
+
+editor = Engine.from_path("clip.wav")
+editor.open("clip.wav", mode="track")
+editor.set_track(name="Room", gain_db=-6)
+editor.set_selection(0.25, 0.75)
+buffer = BytesIO()
+editor.write_stems(buffer, selection_only=True, bit_depth=24, sample_rate=48000)
+with ZipFile(buffer) as archive:
+    assert archive.namelist() == ["01 - Track 1.wav", "02 - Room.wav"]
+```
+
+`editor.export_stems("tracks.zip", **options)` writes to disk. The Python default is 24-bit PCM. The engine accepts 16, 24 or 32 bits, one or two channels, and the session rate, 44,100 Hz or 48,000 Hz. It applies channel processing and bypasses mute, solo, master gain and master fades. Every track with clips is included. A missing or empty selection with `selection_only=True` raises `StudioError`.
+
 ## Inspect duration and convert to FLAC
 
 ```python
